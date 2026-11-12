@@ -2857,21 +2857,6 @@ input[type=checkbox] {
   flex-shrink: 0;
 }
 
-.surah-verses-preview {
-  padding: 8px 12px;
-  margin: 4px 0 0 0;
-  background: var(--surface-soft);
-  border-radius: 6px;
-  border-left: 2px solid var(--green);
-  font-size: 10px;
-  color: var(--muted);
-}
-
-.preview-verse {
-  padding: 2px 0;
-  font-weight: 500;
-}
-
 /* Urdu Script Support */
 .ayah-text[lang="ur"] {
   font-family: 'Noto Naskh Arabic', 'Arabic Typesetting', Arial Unicode MS, Arial, sans-serif;

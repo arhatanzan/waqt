@@ -144,14 +144,6 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
                 }}
               >{isCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}</button>}
             </div>
-            {!isCollapsed && typeof option !== "number" && (
-              <div className="surah-verses-preview">
-                {verses.slice(0, 3).map((v, i) => (
-                  <div key={i} className="preview-verse">{v.verse_key}</div>
-                ))}
-                {verses.length > 3 && <div className="preview-verse muted">+{verses.length - 3} more</div>}
-              </div>
-            )}
           </div>;
         })}
         {!options.length && (surahs.length > 0 || kind === "juz") && <p className="empty small">No matches found.</p>}
