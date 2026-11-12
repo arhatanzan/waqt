@@ -31,8 +31,13 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
   const [audioSpeed, setAudioSpeed] = useState(1);
   const [collapsedIndex, setCollapsedIndex] = useState<Set<number>>(new Set());
   const [showNavigationModal, setShowNavigationModal] = useState(false);
-  const [navigationTab, setNavigationTab] = useState<"surah" | "verse" | "juz" | "page">("surah");
+  const [navigationTab, setNavigationTab] = useState<"surah" | "verse" | "juz" | "page" | "listen" | "reflect" | "study" | "bookmark">("surah");
   const [verseInput, setVerseInput] = useState("");
+  const [scriptSelection, setScriptSelection] = useState<"english" | "urdu" | "arabic">("english");
+  const [fontSize, setFontSize] = useState(16);
+  const [layoutMode, setLayoutMode] = useState<"arabic-only" | "with-translation">("with-translation");
+  const [selectedReciter, setSelectedReciter] = useState("https://cdn.alquran.cloud/media/audio/mishari-alafasy/");
+  const [showSettings, setShowSettings] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
   const playbackRequest = useRef(0);
   const { library, toggleAyat, ready } = useLibrary();
@@ -197,37 +202,102 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
       <div className="nav-modal-overlay" onClick={() => setShowNavigationModal(false)}>
         <div className="nav-modal" onClick={(e) => e.stopPropagation()}>
           <div className="nav-modal-header">
-            <div className="nav-tabs">
-              <button className={`nav-tab ${navigationTab === "surah" ? "active" : ""}`} onClick={() => setNavigationTab("surah")}>Surah</button>
-              <button className={`nav-tab ${navigationTab === "verse" ? "active" : ""}`} onClick={() => setNavigationTab("verse")}>Verse</button>
-              <button className={`nav-tab ${navigationTab === "juz" ? "active" : ""}`} onClick={() => setNavigationTab("juz")}>Juz</button>
-              <button className={`nav-tab ${navigationTab === "page" ? "active" : ""}`} onClick={() => setNavigationTab("page")}>Page</button>
+            <div className="nav-tabs-container">
+              <div className="nav-tabs">
+                <button className={`nav-tab ${navigationTab === "surah" ? "active" : ""}`} onClick={() => { setNavigationTab("surah"); setVerseInput(""); }}>Surah</button>
+                <button className={`nav-tab ${navigationTab === "verse" ? "active" : ""}`} onClick={() => { setNavigationTab("verse"); setVerseInput(""); }}>Verse</button>
+                <button className={`nav-tab ${navigationTab === "juz" ? "active" : ""}`} onClick={() => { setNavigationTab("juz"); setVerseInput(""); }}>Juz</button>
+                <button className={`nav-tab ${navigationTab === "listen" ? "active" : ""}`} onClick={() => { setNavigationTab("listen"); setVerseInput(""); }}>Listen</button>
+                <button className={`nav-tab ${navigationTab === "reflect" ? "active" : ""}`} onClick={() => { setNavigationTab("reflect"); setVerseInput(""); }}>Reflect</button>
+                <button className={`nav-tab ${navigationTab === "study" ? "active" : ""}`} onClick={() => { setNavigationTab("study"); setVerseInput(""); }}>Study</button>
+                <button className={`nav-tab ${navigationTab === "bookmark" ? "active" : ""}`} onClick={() => { setNavigationTab("bookmark"); setVerseInput(""); }}>Saved</button>
+              </div>
             </div>
-            <button className="nav-close" onClick={() => setShowNavigationModal(false)}><X size={20} /></button>
+            <div className="nav-header-controls">
+              <button className="nav-settings-btn" onClick={() => setShowSettings(!showSettings)} title="Settings">⚙</button>
+              <button className="nav-close" onClick={() => setShowNavigationModal(false)}><X size={20} /></button>
+            </div>
           </div>
+
+          {showSettings && (
+            <div className="nav-settings-panel">
+              <div className="settings-group">
+                <label>Script</label>
+                <div className="script-buttons">
+                  <button className={`script-btn ${scriptSelection === "english" ? "active" : ""}`} onClick={() => setScriptSelection("english")}>English</button>
+                  <button className={`script-btn ${scriptSelection === "urdu" ? "active" : ""}`} onClick={() => setScriptSelection("urdu")}>Urdu</button>
+                  <button className={`script-btn ${scriptSelection === "arabic" ? "active" : ""}`} onClick={() => setScriptSelection("arabic")}>Arabic</button>
+                </div>
+              </div>
+              
+              <div className="settings-group">
+                <label>Font Size: {fontSize}px</label>
+                <input type="range" min="12" max="28" value={fontSize} onChange={(e) => setFontSize(parseInt(e.target.value))} className="slider" />
+              </div>
+
+              <div className="settings-group">
+                <label>Layout</label>
+                <div className="layout-buttons">
+                  <button className={`layout-btn ${layoutMode === "arabic-only" ? "active" : ""}`} onClick={() => setLayoutMode("arabic-only")}>Arabic Only</button>
+                  <button className={`layout-btn ${layoutMode === "with-translation" ? "active" : ""}`} onClick={() => setLayoutMode("with-translation")}>With Translation</button>
+                </div>
+              </div>
+
+              <div className="settings-group">
+                <label>Playback Speed: {audioSpeed}x</label>
+                <div className="speed-buttons">
+                  {[0.75, 1, 1.25, 1.5].map(speed => (
+                    <button key={speed} className={`speed-btn ${audioSpeed === speed ? "active" : ""}`} onClick={() => { if (audio.current) audio.current.playbackRate = speed; setAudioSpeed(speed); }}>
+                      {speed}x
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="settings-group">
+                <label>Reciter</label>
+                <select value={selectedReciter} onChange={(e) => setSelectedReciter(e.target.value)} className="reciter-select">
+                  <option value="https://cdn.alquran.cloud/media/audio/mishari-alafasy/">Mishari Alafasy</option>
+                  <option value="https://cdn.alquran.cloud/media/audio/abdul_basit_mujawwad/">Abdul Basit (Mujawwad)</option>
+                  <option value="https://cdn.alquran.cloud/media/audio/abdul_basit_murattal/">Abdul Basit (Murattal)</option>
+                  <option value="https://cdn.alquran.cloud/media/audio/ahmed_al_ajmi/">Ahmed Al-Ajmi</option>
+                  <option value="https://cdn.alquran.cloud/media/audio/fares_abbad/">Fares Abbad</option>
+                </select>
+              </div>
+            </div>
+          )}
+
           <div className="nav-tip">Tip: try navigating with <kbd>ctrl</kbd> <kbd>K</kbd></div>
+          
           <div className="nav-search">
             <Search size={16} />
             <input 
               type="text" 
-              placeholder={navigationTab === "verse" ? "Surah:Verse (e.g., 2:286)" : navigationTab === "surah" ? "Search Surah" : navigationTab === "juz" ? "Search Juz" : "Search Page"}
+              placeholder={
+                navigationTab === "verse" ? "Surah:Verse (e.g., 2:286)" :
+                navigationTab === "surah" ? "Search Surah" :
+                navigationTab === "juz" ? "Search Juz" :
+                navigationTab === "listen" ? "Select reciter and navigate" :
+                navigationTab === "reflect" ? "Search tafsir/commentary" :
+                navigationTab === "study" ? "Search topics" :
+                navigationTab === "bookmark" ? "Search bookmarks" :
+                "Search..."
+              }
               value={verseInput}
               onChange={(e) => setVerseInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  if (navigationTab === "verse") {
-                    const parts = verseInput.split(":").map(p => p.trim());
-                    if (parts.length === 2) {
-                      const surahNum = parseInt(parts[0], 10);
-                      if (surahNum >= 1 && surahNum <= 114) {
-                        setKind("surah");
-                        setNumber(surahNum);
-                        setShowNavigationModal(false);
-                        setTimeout(() => {
-                          const ayahNum = parseInt(parts[1], 10);
-                          document.getElementById(`ayah-${surahNum}:${ayahNum}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-                        }, 50);
-                      }
+                if (e.key === "Enter" && navigationTab === "verse") {
+                  const parts = verseInput.split(":").map(p => p.trim());
+                  if (parts.length === 2) {
+                    const surahNum = parseInt(parts[0], 10);
+                    if (surahNum >= 1 && surahNum <= 114) {
+                      setKind("surah");
+                      setNumber(surahNum);
+                      setShowNavigationModal(false);
+                      setTimeout(() => {
+                        const ayahNum = parseInt(parts[1], 10);
+                        document.getElementById(`ayah-${surahNum}:${ayahNum}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+                      }, 50);
                     }
                   }
                 }
@@ -236,6 +306,7 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
               aria-label={`Search ${navigationTab}`}
             />
           </div>
+
           <div className="nav-list">
             {navigationTab === "surah" && (
               <>
@@ -252,12 +323,14 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
                 ))}
               </>
             )}
+            
             {navigationTab === "verse" && (
               <div className="nav-verse-helper">
                 <p>Enter verse reference</p>
                 <p className="muted">Format: Surah:Verse (e.g., 2:286)</p>
               </div>
             )}
+            
             {navigationTab === "juz" && (
               <>
                 {Array.from({ length: 30 }, (_, i) => i + 1).map(juz => (
@@ -268,15 +341,87 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
                   }}>
                     <span className="nav-number">{juz}</span>
                     <span className="nav-name">Juz {juz}</span>
-                    <span className="nav-translation">Daily reading portion</span>
+                    <span className="nav-translation">Daily portion</span>
                   </button>
                 ))}
               </>
             )}
-            {navigationTab === "page" && (
-              <div className="nav-verse-helper">
-                <p>Page navigation</p>
-                <p className="muted">Coming soon</p>
+            
+            {navigationTab === "listen" && (
+              <div className="nav-section">
+                <div className="nav-section-header">
+                  <h3><Headphones size={16} /> Audio Navigation</h3>
+                </div>
+                <div className="listen-content">
+                  <div className="reciter-info">
+                    <p>Current Reciter: {selectedReciter.includes("mishari") ? "Mishari Alafasy" : "Selected Reciter"}</p>
+                  </div>
+                  <div className="audio-controls">
+                    <button className="nav-item" onClick={() => { if (active !== null) void play(active); setShowNavigationModal(false); }}>
+                      <Play size={16} /> Resume Playing
+                    </button>
+                    <button className="nav-item" onClick={() => { audio.current?.pause(); setShowNavigationModal(false); }}>
+                      <Pause size={16} /> Pause
+                    </button>
+                    <button className="nav-item" onClick={() => { setRepeat(!repeat); }}>
+                      <Repeat size={16} /> {repeat ? "Repeat: ON" : "Repeat: OFF"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            {navigationTab === "reflect" && (
+              <div className="nav-section">
+                <div className="nav-section-header">
+                  <h3>📖 Tafsir & Reflection</h3>
+                </div>
+                <div className="reflect-content">
+                  <p className="info-text">View tafsir (scholarly interpretation) for any verse by clicking on it in the main reader.</p>
+                  <p className="info-text">Reflection tools help you meditate on the meanings and apply them to your life.</p>
+                </div>
+              </div>
+            )}
+            
+            {navigationTab === "study" && (
+              <div className="nav-section">
+                <div className="nav-section-header">
+                  <h3>🎓 Study Tools</h3>
+                </div>
+                <div className="study-content">
+                  <p className="info-text">Toggle transliteration to learn pronunciation</p>
+                  <p className="info-text">Read word-by-word translations for deeper understanding</p>
+                  <p className="info-text">Use different translation languages for comparison</p>
+                </div>
+              </div>
+            )}
+            
+            {navigationTab === "bookmark" && (
+              <div className="nav-section">
+                <div className="nav-section-header">
+                  <h3><Bookmark size={16} /> Saved Verses</h3>
+                </div>
+                <div className="bookmark-content">
+                  {library.ayats.length > 0 ? (
+                    <>
+                      {library.ayats.filter(ayat => ayat.toLowerCase().includes(verseInput.toLowerCase())).map(ayat => (
+                        <button key={ayat} className="nav-item" onClick={() => {
+                          const [surah, verse] = ayat.split(":").map(n => parseInt(n, 10));
+                          setKind("surah");
+                          setNumber(surah);
+                          setShowNavigationModal(false);
+                          setTimeout(() => {
+                            document.getElementById(`ayah-${ayat}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+                          }, 50);
+                        }}>
+                          <Bookmark size={14} fill="currentColor" /> {ayat}
+                        </button>
+                      ))}
+                    </>
+                  ) : (
+                    <p className="info-text">No saved verses yet. Click the bookmark icon on any verse to save it.</p>
+                  )}
+                </div>
               </div>
             )}
           </div>
