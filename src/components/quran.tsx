@@ -127,7 +127,7 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
           const value = typeof option === "number" ? option : option.number;
           const isCollapsed = collapsedIndex.has(value);
           return <div key={value}>
-            <button className={`index-row ${value === number ? "selected" : ""}`} onClick={() => setNumber(value)} aria-current={value === number ? "true" : undefined}>
+            <div className={`index-row ${value === number ? "selected" : ""}`} onClick={() => setNumber(value)} role="button" tabIndex={0} aria-current={value === number ? "true" : undefined}>
               <span className="surah-number">{value}</span><span><strong>{typeof option === "number" ? `Juz ${value}` : option.name_english}</strong><small>{typeof option === "number" ? "Daily reading portion" : `${option.name_translation} · ${option.verses_count} ayats`}</small></span>
               {typeof option !== "number" && <span className="arabic" lang="ar">{option.name_arabic}</span>}
               {typeof option !== "number" && <button 
@@ -143,7 +143,7 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
                   });
                 }}
               >{isCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}</button>}
-            </button>
+            </div>
             {!isCollapsed && typeof option !== "number" && (
               <div className="surah-verses-preview">
                 {verses.slice(0, 3).map((v, i) => (

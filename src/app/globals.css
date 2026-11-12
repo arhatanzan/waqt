@@ -1132,6 +1132,8 @@ main {
   text-align: left;
   border-radius: 8px;
   color: var(--ink);
+  cursor: pointer;
+  border: none;
 }
 
 .index-row:hover,.index-row.selected {
