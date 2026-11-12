@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { validBookId } from "./api-path";
 
 export const surahSchema = z.object({
   number: z.number().int().min(1).max(114),
