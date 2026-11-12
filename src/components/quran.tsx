@@ -30,7 +30,9 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
   const [repeat, setRepeat] = useState(false);
   const [audioSpeed, setAudioSpeed] = useState(1);
   const [collapsedIndex, setCollapsedIndex] = useState<Set<number>>(new Set());
-  const [goToVerseInput, setGoToVerseInput] = useState("");
+  const [showNavigationModal, setShowNavigationModal] = useState(false);
+  const [navigationTab, setNavigationTab] = useState<"surah" | "verse" | "juz" | "page">("surah");
+  const [verseInput, setVerseInput] = useState("");
   const audio = useRef<HTMLAudioElement>(null);
   const playbackRequest = useRef(0);
   const { library, toggleAyat, ready } = useLibrary();
@@ -61,41 +63,13 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
     function handleKeyDown(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
         e.preventDefault();
-        setGoToVerseInput("");
-        document.getElementById("go-to-verse-input")?.focus();
-      } else if (e.key === "ArrowRight" && !goToVerseInput) {
-        e.preventDefault();
-        if (kind === "surah" && number < 114) setNumber(number + 1);
-        else if (kind === "juz" && number < 30) setNumber(number + 1);
-      } else if (e.key === "ArrowLeft" && !goToVerseInput) {
-        e.preventDefault();
-        if (number > 1) setNumber(number - 1);
-      } else if ((e.ctrlKey || e.metaKey) && e.key === "b" && document.activeElement?.id.includes("ayah")) {
-        e.preventDefault();
-        const verseKey = document.activeElement?.id.replace("ayah-", "");
-        if (verseKey) toggleAyat(verseKey);
+        setShowNavigationModal(!showNavigationModal);
+        setVerseInput("");
       }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [number, kind, goToVerseInput, toggleAyat]);
-  function handleGoToVerse(input: string) {
-    const trimmed = input.trim();
-    if (!trimmed) return;
-    const parts = trimmed.split(":").map(p => p.trim());
-    if (parts.length === 2) {
-      const surahNum = parseInt(parts[0], 10);
-      if (surahNum >= 1 && surahNum <= 114) {
-        setKind("surah");
-        setNumber(surahNum);
-        setGoToVerseInput("");
-        setTimeout(() => {
-          const ayahNum = parseInt(parts[1], 10);
-          document.getElementById(`ayah-${surahNum}:${ayahNum}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-        }, 100);
-      }
-    }
-  }
+  }, [showNavigationModal]);
   async function play(index: number) {
     const verse = verses[index];
     if (!verse || !audio.current) return;
@@ -180,26 +154,12 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
     </aside>
     <section className="reader"><header className="reader-heading panel"><span className="eyebrow">{kind === "surah" ? `${currentSurah?.revelation_place || "QURAN"} · ${verses.length} AYATS` : "A DAILY PORTION"}</span>
       <div className="between"><h2>{kind === "juz" ? `Juz ${number}` : currentSurah?.name_english || `Surah ${number}`}</h2><span lang="ar" className="arabic reader-arabic">{kind === "surah" && currentSurah?.name_arabic}</span></div>
-      <div className="reader-controls">
-        <div className="go-to-verse">
-          <input 
-            id="go-to-verse-input"
-            type="text" 
-            placeholder="Go to verse (e.g., 2:286)" 
-            value={goToVerseInput} 
-            onChange={(e) => setGoToVerseInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") handleGoToVerse(goToVerseInput); }}
-            title="Enter verse reference like 2:286 or press Ctrl+K"
-            aria-label="Go to verse"
-          />
-        </div>
-        <div className="reader-settings">
-          <label><input type="checkbox" checked={showTranslation} onChange={(event) => setShowTranslation(event.target.checked)} /> Translation</label>
-          <label><input type="checkbox" checked={showTransliteration} onChange={(event) => setShowTransliteration(event.target.checked)} /> Transliteration</label>
-          <label><input type="checkbox" checked={urduScript} onChange={(event) => setUrduScript(event.target.checked)} /> Urdu Script</label>
-          <select aria-label="Translation language" value={translation} onChange={(event) => setTranslation(event.target.value)}><option value="sahih_international">English · Sahih International</option><option value="pickthall">English · Pickthall</option><option value="yusuf_ali">English · Yusuf Ali</option><option value="urdu">Urdu</option><option value="french">French</option><option value="indonesian">Indonesian</option><option value="turkish">Turkish</option></select>
-        </div>
-      </div>
+      <div className="reader-settings"><label><input type="checkbox" checked={showTranslation} onChange={(event) => setShowTranslation(event.target.checked)} /> Translation</label><label><input type="checkbox" checked={showTransliteration} onChange={(event) => setShowTransliteration(event.target.checked)} /> Transliteration</label><label><input type="checkbox" checked={urduScript} onChange={(event) => setUrduScript(event.target.checked)} /> Urdu Script</label>
+        <select aria-label="Translation language" value={translation} onChange={(event) => setTranslation(event.target.value)}><option value="sahih_international">English · Sahih International</option><option value="pickthall">English · Pickthall</option><option value="yusuf_ali">English · Yusuf Ali</option><option value="urdu">Urdu</option><option value="french">French</option><option value="indonesian">Indonesian</option><option value="turkish">Turkish</option></select></div>
+      <button className="nav-modal-trigger" onClick={() => setShowNavigationModal(true)} title="Open navigation (Ctrl+K)">
+        <span>Search location</span>
+        <kbd>⌘K</kbd>
+      </button>
     </header>
     {error && <div className="notice" role="alert">{error} <button onClick={() => setRetry(retry + 1)}>Retry</button></div>}
     {loading && <div className="loading panel" role="status"><BookOpen size={28} /><p>Opening your reading…</p></div>}
@@ -233,5 +193,95 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
       <audio ref={audio} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setError("The recitation could not be loaded. Check your connection and try again."); }} onEnded={() => { if (repeat && active !== null) void play(active); else if (active !== null && active < verses.length - 1) void play(active + 1); else setPlaying(false); }} />
     </div>
     {note && <NoteEditor key={note} verseKey={note} onClose={() => setNote(undefined)} />}
+    {showNavigationModal && (
+      <div className="nav-modal-overlay" onClick={() => setShowNavigationModal(false)}>
+        <div className="nav-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="nav-modal-header">
+            <div className="nav-tabs">
+              <button className={`nav-tab ${navigationTab === "surah" ? "active" : ""}`} onClick={() => setNavigationTab("surah")}>Surah</button>
+              <button className={`nav-tab ${navigationTab === "verse" ? "active" : ""}`} onClick={() => setNavigationTab("verse")}>Verse</button>
+              <button className={`nav-tab ${navigationTab === "juz" ? "active" : ""}`} onClick={() => setNavigationTab("juz")}>Juz</button>
+              <button className={`nav-tab ${navigationTab === "page" ? "active" : ""}`} onClick={() => setNavigationTab("page")}>Page</button>
+            </div>
+            <button className="nav-close" onClick={() => setShowNavigationModal(false)}><X size={20} /></button>
+          </div>
+          <div className="nav-tip">Tip: try navigating with <kbd>ctrl</kbd> <kbd>K</kbd></div>
+          <div className="nav-search">
+            <Search size={16} />
+            <input 
+              type="text" 
+              placeholder={navigationTab === "verse" ? "Surah:Verse (e.g., 2:286)" : navigationTab === "surah" ? "Search Surah" : navigationTab === "juz" ? "Search Juz" : "Search Page"}
+              value={verseInput}
+              onChange={(e) => setVerseInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  if (navigationTab === "verse") {
+                    const parts = verseInput.split(":").map(p => p.trim());
+                    if (parts.length === 2) {
+                      const surahNum = parseInt(parts[0], 10);
+                      if (surahNum >= 1 && surahNum <= 114) {
+                        setKind("surah");
+                        setNumber(surahNum);
+                        setShowNavigationModal(false);
+                        setTimeout(() => {
+                          const ayahNum = parseInt(parts[1], 10);
+                          document.getElementById(`ayah-${surahNum}:${ayahNum}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+                        }, 50);
+                      }
+                    }
+                  }
+                }
+              }}
+              autoFocus
+              aria-label={`Search ${navigationTab}`}
+            />
+          </div>
+          <div className="nav-list">
+            {navigationTab === "surah" && (
+              <>
+                {surahs.filter(s => s.name_english.toLowerCase().includes(verseInput.toLowerCase()) || s.name_arabic.includes(verseInput)).map(surah => (
+                  <button key={surah.number} className={`nav-item ${surah.number === number && kind === "surah" ? "active" : ""}`} onClick={() => {
+                    setKind("surah");
+                    setNumber(surah.number);
+                    setShowNavigationModal(false);
+                  }}>
+                    <span className="nav-number">{surah.number}</span>
+                    <span className="nav-name">{surah.name_english}</span>
+                    <span className="nav-translation">{surah.name_translation}</span>
+                  </button>
+                ))}
+              </>
+            )}
+            {navigationTab === "verse" && (
+              <div className="nav-verse-helper">
+                <p>Enter verse reference</p>
+                <p className="muted">Format: Surah:Verse (e.g., 2:286)</p>
+              </div>
+            )}
+            {navigationTab === "juz" && (
+              <>
+                {Array.from({ length: 30 }, (_, i) => i + 1).map(juz => (
+                  <button key={juz} className={`nav-item ${juz === number && kind === "juz" ? "active" : ""}`} onClick={() => {
+                    setKind("juz");
+                    setNumber(juz);
+                    setShowNavigationModal(false);
+                  }}>
+                    <span className="nav-number">{juz}</span>
+                    <span className="nav-name">Juz {juz}</span>
+                    <span className="nav-translation">Daily reading portion</span>
+                  </button>
+                ))}
+              </>
+            )}
+            {navigationTab === "page" && (
+              <div className="nav-verse-helper">
+                <p>Page navigation</p>
+                <p className="muted">Coming soon</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    )}
   </>;
 }
