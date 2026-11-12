@@ -28,7 +28,9 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
   const [playing, setPlaying] = useState(false);
   const [audioLoading, setAudioLoading] = useState(false);
   const [repeat, setRepeat] = useState(false);
+  const [audioSpeed, setAudioSpeed] = useState(1);
   const [collapsedIndex, setCollapsedIndex] = useState<Set<number>>(new Set());
+  const [goToVerseInput, setGoToVerseInput] = useState("");
   const audio = useRef<HTMLAudioElement>(null);
   const playbackRequest = useRef(0);
   const { library, toggleAyat, ready } = useLibrary();
@@ -55,6 +57,45 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => { controller.abort(); playbackRequest.current++; audio.current?.pause(); };
   }, [kind, number, retry, initialAyah]);
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+        e.preventDefault();
+        setGoToVerseInput("");
+        document.getElementById("go-to-verse-input")?.focus();
+      } else if (e.key === "ArrowRight" && !goToVerseInput) {
+        e.preventDefault();
+        if (kind === "surah" && number < 114) setNumber(number + 1);
+        else if (kind === "juz" && number < 30) setNumber(number + 1);
+      } else if (e.key === "ArrowLeft" && !goToVerseInput) {
+        e.preventDefault();
+        if (number > 1) setNumber(number - 1);
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "b" && document.activeElement?.id.includes("ayah")) {
+        e.preventDefault();
+        const verseKey = document.activeElement?.id.replace("ayah-", "");
+        if (verseKey) toggleAyat(verseKey);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [number, kind, goToVerseInput, toggleAyat]);
+  function handleGoToVerse(input: string) {
+    const trimmed = input.trim();
+    if (!trimmed) return;
+    const parts = trimmed.split(":").map(p => p.trim());
+    if (parts.length === 2) {
+      const surahNum = parseInt(parts[0], 10);
+      if (surahNum >= 1 && surahNum <= 114) {
+        setKind("surah");
+        setNumber(surahNum);
+        setGoToVerseInput("");
+        setTimeout(() => {
+          const ayahNum = parseInt(parts[1], 10);
+          document.getElementById(`ayah-${surahNum}:${ayahNum}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+        }, 100);
+      }
+    }
+  }
   async function play(index: number) {
     const verse = verses[index];
     if (!verse || !audio.current) return;
@@ -139,8 +180,26 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
     </aside>
     <section className="reader"><header className="reader-heading panel"><span className="eyebrow">{kind === "surah" ? `${currentSurah?.revelation_place || "QURAN"} · ${verses.length} AYATS` : "A DAILY PORTION"}</span>
       <div className="between"><h2>{kind === "juz" ? `Juz ${number}` : currentSurah?.name_english || `Surah ${number}`}</h2><span lang="ar" className="arabic reader-arabic">{kind === "surah" && currentSurah?.name_arabic}</span></div>
-      <div className="reader-settings"><label><input type="checkbox" checked={showTranslation} onChange={(event) => setShowTranslation(event.target.checked)} /> Translation</label><label><input type="checkbox" checked={showTransliteration} onChange={(event) => setShowTransliteration(event.target.checked)} /> Transliteration</label><label><input type="checkbox" checked={urduScript} onChange={(event) => setUrduScript(event.target.checked)} /> Urdu Script</label>
-        <select aria-label="Translation language" value={translation} onChange={(event) => setTranslation(event.target.value)}><option value="sahih_international">English · Sahih International</option><option value="pickthall">English · Pickthall</option><option value="yusuf_ali">English · Yusuf Ali</option><option value="urdu">Urdu</option><option value="french">French</option><option value="indonesian">Indonesian</option><option value="turkish">Turkish</option></select></div>
+      <div className="reader-controls">
+        <div className="go-to-verse">
+          <input 
+            id="go-to-verse-input"
+            type="text" 
+            placeholder="Go to verse (e.g., 2:286)" 
+            value={goToVerseInput} 
+            onChange={(e) => setGoToVerseInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") handleGoToVerse(goToVerseInput); }}
+            title="Enter verse reference like 2:286 or press Ctrl+K"
+            aria-label="Go to verse"
+          />
+        </div>
+        <div className="reader-settings">
+          <label><input type="checkbox" checked={showTranslation} onChange={(event) => setShowTranslation(event.target.checked)} /> Translation</label>
+          <label><input type="checkbox" checked={showTransliteration} onChange={(event) => setShowTransliteration(event.target.checked)} /> Transliteration</label>
+          <label><input type="checkbox" checked={urduScript} onChange={(event) => setUrduScript(event.target.checked)} /> Urdu Script</label>
+          <select aria-label="Translation language" value={translation} onChange={(event) => setTranslation(event.target.value)}><option value="sahih_international">English · Sahih International</option><option value="pickthall">English · Pickthall</option><option value="yusuf_ali">English · Yusuf Ali</option><option value="urdu">Urdu</option><option value="french">French</option><option value="indonesian">Indonesian</option><option value="turkish">Turkish</option></select>
+        </div>
+      </div>
     </header>
     {error && <div className="notice" role="alert">{error} <button onClick={() => setRetry(retry + 1)}>Retry</button></div>}
     {loading && <div className="loading panel" role="status"><BookOpen size={28} /><p>Opening your reading…</p></div>}
@@ -162,6 +221,15 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
       <button className="play-button" aria-label={playing ? "Pause recitation" : "Play recitation"} disabled={!verses.length || audioLoading} onClick={() => void togglePlayback()}>{playing ? <Pause size={20} /> : <Play size={20} />}</button>
       <button className="icon-button" aria-label="Next ayah" disabled={audioLoading || active !== null && active >= verses.length - 1 || !verses.length} onClick={() => void play(active === null ? 0 : active + 1)}><SkipForward size={20} /></button>
       <button className={`icon-button ${repeat ? "is-saved" : ""}`} aria-label="Repeat current ayah" aria-pressed={repeat} onClick={() => setRepeat(!repeat)}><Repeat size={19} /></button>
+      <select className="audio-speed" aria-label="Playback speed" value={audioSpeed} onChange={(e) => {
+        setAudioSpeed(Number(e.target.value));
+        if (audio.current) audio.current.playbackRate = Number(e.target.value);
+      }}>
+        <option value={0.75}>0.75x</option>
+        <option value={1}>1x</option>
+        <option value={1.25}>1.25x</option>
+        <option value={1.5}>1.5x</option>
+      </select>
       <audio ref={audio} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setError("The recitation could not be loaded. Check your connection and try again."); }} onEnded={() => { if (repeat && active !== null) void play(active); else if (active !== null && active < verses.length - 1) void play(active + 1); else setPlaying(false); }} />
     </div>
     {note && <NoteEditor key={note} verseKey={note} onClose={() => setNote(undefined)} />}

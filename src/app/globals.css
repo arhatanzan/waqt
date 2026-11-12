@@ -1187,6 +1187,38 @@ main {
   font-size: 29px;
 }
 
+.reader-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.go-to-verse {
+  display: flex;
+  gap: 8px;
+}
+
+.go-to-verse input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  font-size: 13px;
+  transition: all 0.2s ease;
+}
+
+.go-to-verse input:hover {
+  border-color: var(--green);
+  background: var(--surface);
+}
+
+.go-to-verse input:focus {
+  border-color: var(--green);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--green-soft);
+}
+
 .reader-settings {
   display: flex;
   align-items: center;
@@ -1331,7 +1363,7 @@ input[type=checkbox] {
   border-radius: 15px;
   padding: 14px 22px;
   box-shadow: 0 10px 40px #0002;
-  width: min(490px,calc(100vw - var(--sidebar-width) - 40px));
+  width: min(570px,calc(100vw - var(--sidebar-width) - 40px));
 }
 
 .audio-player strong {
@@ -1360,6 +1392,25 @@ input[type=checkbox] {
   padding: 12px;
   margin-left: auto;
   display: flex;
+}
+
+.audio-speed {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-soft);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.audio-speed:hover {
+  border-color: var(--green);
+  background: var(--surface);
+}
+
+.audio-speed:focus {
+  border-color: var(--green);
 }
 
 .dua-intro {
