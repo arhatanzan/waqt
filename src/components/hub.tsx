@@ -4,13 +4,12 @@ import { useEffect, useState } from "react";
 import { motion, MotionConfig } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Bookmark, LibraryBig, Moon, Sun, Clock3, ArrowUpRight, Sparkles, Menu, X } from "lucide-react";
+import { BookOpen, Bookmark, Moon, Sun, Clock3, CalendarDays, Sparkles, Menu, X } from "lucide-react";
 import { LibraryProvider, useLibrary } from "./library-provider";
 
 const navigation = [
   { id: "prayer", label: "Prayer Times", icon: Clock3 },
   { id: "quran", label: "Quran", icon: BookOpen },
-  { id: "hadith", label: "Hadith", icon: LibraryBig },
   { id: "saved", label: "My Library", icon: Bookmark },
 ] as const;
 function Content({ children }: { children: React.ReactNode }) {
@@ -31,8 +30,8 @@ function Content({ children }: { children: React.ReactNode }) {
   }, []);
   useEffect(() => {
     if (pathname !== "/") return;
-    const legacy = window.location.hash.slice(1);
-    router.replace(navigation.some((item) => item.id === legacy) ? `/${legacy}` : "/prayer");
+    const page = window.location.hash.slice(1);
+    router.replace(navigation.some((item) => item.id === page) ? `/${page}` : "/prayer");
   }, [pathname, router]);
   useEffect(() => { document.documentElement.dataset.theme = dark ? "dark" : "light"; }, [dark]);
   function toggleTheme() {
@@ -52,11 +51,11 @@ function Content({ children }: { children: React.ReactNode }) {
       <div className="sidebar-label">YOUR DAILY COMPANION</div>
       <nav aria-label="Main navigation">{navigation.map(({ id, label, icon: Icon }) =>
         <Link key={id} href={`/${id}`} className={`nav-item ${tab === id ? "active" : ""}`} aria-current={tab === id ? "page" : undefined} aria-label={label} title={label}>
-          <Icon size={20} /><span>{label}</span>{id === "saved" && <span className="nav-count">{library.ayats.length + library.hadiths.length + library.duas.length}</span>}
+          <Icon size={20} /><span>{label}</span>{id === "saved" && <span className="nav-count">{library.ayats.length}</span>}
         </Link>)}</nav>
       <div className="sidebar-bottom">
         <div className="sidebar-quote"><Sparkles size={20} /><p>A little closer.<br />Every single day.</p><span>Your space to pause, reflect,<br />and reconnect.</span></div>
-        <a className="legacy-link" href="/timetable/" target="_blank" rel="noopener noreferrer">Timetable & PDF tools <ArrowUpRight size={15} /></a>
+        <Link className="timetable-link" href="/prayer#prayer-timetable"><CalendarDays size={15} /> Prayer timetable</Link>
         <div className="sidebar-footer"><span>MADE WITH INTENTION</span><span>✦</span></div>
       </div>
     </aside>

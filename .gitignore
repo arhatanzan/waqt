@@ -7,4 +7,3 @@ node_modules/
 .next/
 out/
 *.tsbuildinfo
-public/timetable/

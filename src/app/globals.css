@@ -304,7 +304,7 @@ small {
   line-height: 1.9;
 }
 
-.legacy-link {
+.timetable-link {
   font-size: 11px;
   display: flex;
   align-items: center;
@@ -2749,4 +2749,85 @@ input[type=checkbox] {
   font-weight: 500;
   margin: 0;
   font-family: "Noto Naskh Arabic", serif;
+}
+
+.prayer-timetable {
+  margin: 30px 0;
+  padding: 24px 0;
+  border-block: 1px solid var(--line);
+  scroll-margin-top: 24px;
+  letter-spacing: 0;
+}
+
+.timetable-heading, .timetable-controls, .timetable-dates, .timetable-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.timetable-heading h2 { letter-spacing: 0; }
+.timetable-controls { justify-content: space-between; margin: 18px 0; }
+.timetable-modes { display: flex; padding: 3px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 6px; }
+.timetable-modes button { padding: 7px 12px; background: transparent; color: var(--muted); font-size: 12px; border-radius: 4px; white-space: nowrap; }
+.timetable-modes button[aria-pressed="true"] { background: var(--surface); color: var(--green); box-shadow: var(--shadow); }
+.timetable-dates { gap: 8px; }
+.timetable-dates label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); }
+.timetable-dates input { min-height: 36px; width: 160px; max-width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font-size: 12px; }
+.timetable-dates .icon-button { flex: 0 0 32px; width: 32px; height: 36px; }
+.timetable-summary { font-size: 13px; font-weight: 600; margin-bottom: 12px; overflow-wrap: anywhere; }
+.timetable-summary span { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+.timetable-scroll { overflow-x: auto; max-width: 100%; border-block: 1px solid var(--line); }
+.timetable-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.timetable-table th, .timetable-table td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+.timetable-table thead { background: var(--surface-soft); color: var(--muted); }
+.timetable-table tbody th { font-weight: 500; }
+.timetable-table tbody tr:nth-child(even) { background: var(--surface); }
+.timetable-table tbody tr.timetable-today { background: var(--green-soft); color: var(--green); }
+.timetable-today-label { margin-left: 8px; font-size: 10px; font-weight: 700; }
+.timetable-footnote { margin-top: 12px; color: var(--muted); font-size: 11px; }
+.timetable-spinner { animation: timetable-spin 1s linear infinite; }
+@keyframes timetable-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .timetable-spinner { animation: none; } }
+@media (max-width: 700px) {
+  .timetable-heading { align-items: flex-start; }
+  .timetable-heading h2 { font-size: 16px; }
+  .timetable-controls { align-items: flex-start; }
+  .timetable-dates { width: 100%; }
+  .timetable-dates input { width: 140px; }
+  .timetable-table th, .timetable-table td { padding: 10px; }
+}
+
+/* Quran Collapsible Sidebar */
+.collapse-toggle {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.surah-verses-preview {
+  padding: 8px 12px;
+  margin: 4px 0 0 0;
+  background: var(--surface-soft);
+  border-radius: 6px;
+  border-left: 2px solid var(--green);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.preview-verse {
+  padding: 2px 0;
+  font-weight: 500;
+}
+
+/* Urdu Script Support */
+.ayah-text[lang="ur"] {
+  font-family: 'Noto Naskh Arabic', 'Arabic Typesetting', Arial Unicode MS, Arial, sans-serif;
+  line-height: 2.2;
+  font-size: 18px;
+}
+
+.urdu-script .ayah-text {
+  font-family: 'Noto Naskh Arabic', 'Arabic Typesetting', Arial Unicode MS, Arial, sans-serif;
+  font-size: 18px;
+  line-height: 2.2;
 }

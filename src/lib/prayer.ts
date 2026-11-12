@@ -30,6 +30,9 @@ export function dateAtLocation(now: Date, timezone: string, offset = 0) {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
   const part = (type: string) => parts.find((p) => p.type === type)!.value;
   const noon = Date.UTC(Number(part("year")), Number(part("month")) - 1, Number(part("day")) + offset, 12);
+  return noonAtLocation(noon, timezone);
+}
+function noonAtLocation(noon: number, timezone: string) {
   let timestamp = noon;
   // Anchor SunCalc at the selected city's noon, including dates across the date line.
   for (let i = 0; i < 2; i++) {
@@ -40,6 +43,50 @@ export function dateAtLocation(now: Date, timezone: string, offset = 0) {
     timestamp = noon - minutes * 60000;
   }
   return new Date(timestamp);
+}
+export type TimetableMode = "week" | "month" | "custom";
+export type PrayerDay = { date: string; day: Date; prayers: Prayer[] };
+
+export function formatPrayerTime(time: Date, timezone: string, use24Hour: boolean) {
+  return Number.isNaN(time.getTime()) ? "Unavailable" : new Intl.DateTimeFormat("en", {
+    timeZone: timezone, hour: "2-digit", minute: "2-digit", hour12: !use24Hour,
+  }).format(time);
+}
+export function calendarDate(day: Date, timezone: string) {
+  const parts = new Intl.DateTimeFormat("en", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(day);
+  return ["year", "month", "day"].map((type) => parts.find((part) => part.type === type)!.value).join("-");
+}
+function parseCalendarDate(value: string) {
+  const day = new Date(`${value}T12:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== value) {
+    throw new Error("Choose a valid start and end date.");
+  }
+  return day;
+}
+export function timetableRange(date: string, mode: Exclude<TimetableMode, "custom">) {
+  const start = parseCalendarDate(date);
+  const end = new Date(start);
+  if (mode === "week") {
+    start.setUTCDate(start.getUTCDate() - (start.getUTCDay() + 6) % 7);
+    end.setTime(start.getTime());
+    end.setUTCDate(end.getUTCDate() + 6);
+  } else {
+    start.setUTCDate(1);
+    end.setUTCMonth(end.getUTCMonth() + 1, 0);
+  }
+  return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
+}
+export function prayerSchedule(start: string, end: string, place: Place, adjustments: PrayerAdjustments = defaultAdjustments): PrayerDay[] {
+  const first = parseCalendarDate(start);
+  const last = parseCalendarDate(end);
+  const count = (last.getTime() - first.getTime()) / 86400000 + 1;
+  if (count < 1) throw new Error("End date must be on or after start date.");
+  if (count > 366) throw new Error("Choose a range of 366 days or fewer.");
+  return Array.from({ length: count }, (_, index) => {
+    const utc = first.getTime() + index * 86400000;
+    const day = noonAtLocation(utc, place.timezone);
+    return { date: new Date(utc).toISOString().slice(0, 10), day, prayers: prayerTimes(day, place, adjustments) };
+  });
 }
 export function prayerTimes(day: Date, place: Place, adjustments: PrayerAdjustments = defaultAdjustments): Prayer[] {
   const times = SunCalc.getTimes(day, place.latitude, place.longitude);

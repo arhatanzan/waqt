@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import SunCalc from "suncalc";
-import { countdown, dateAtLocation, defaultPlace, defaultAdjustments, nextPrayer, prayerTimes } from "./prayer";
+import { calendarDate, countdown, dateAtLocation, defaultPlace, defaultAdjustments, nextPrayer, prayerSchedule, prayerTimes, timetableRange } from "./prayer";
+import { createPrayerTimetablePdf } from "./prayer-pdf";
 
 describe("prayer calculation", () => {
   it("preserves solar angles and offsets, using sunset as the Maghrib base", () => {
@@ -56,5 +57,65 @@ describe("prayer calculation", () => {
     expect(countdown(3661000)).toBe("01:01:01");
     expect(countdown(-1000)).toBe("00:00:00");
     expect(countdown(1000)).toBe("00:00:01");
+  });
+});
+
+describe("prayer timetable", () => {
+  it("selects Monday through Sunday across a year boundary", () => {
+    expect(timetableRange("2027-01-01", "week")).toEqual({ start: "2026-12-28", end: "2027-01-03" });
+  });
+  it("selects the complete month, including leap day", () => {
+    expect(timetableRange("2028-02-15", "month")).toEqual({ start: "2028-02-01", end: "2028-02-29" });
+    expect(prayerSchedule("2028-02-01", "2028-02-29", defaultPlace)).toHaveLength(29);
+  });
+  it.each(["America/New_York", "Pacific/Kiritimati", "Pacific/Honolulu"])("keeps inclusive calendar dates through DST in %s", (timezone) => {
+    const place = { ...defaultPlace, timezone };
+    const days = prayerSchedule("2026-03-07", "2026-03-10", place);
+    expect(days.map((row) => row.date)).toEqual(["2026-03-07", "2026-03-08", "2026-03-09", "2026-03-10"]);
+    expect(days.map((row) => calendarDate(row.day, timezone))).toEqual(days.map((row) => row.date));
+    expect(days[0].prayers).toEqual(prayerTimes(days[0].day, place));
+  });
+  it("uses the dashboard adjustments for every row, including a single-day range", () => {
+    const adjustments = { ...defaultAdjustments, fajr: 12 };
+    const rows = prayerSchedule("2026-11-12", "2026-11-12", defaultPlace, adjustments);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].prayers[1].time.getTime() - prayerSchedule("2026-11-12", "2026-11-12", defaultPlace)[0].prayers[1].time.getTime()).toBe(12 * 60000);
+  });
+  it.each([
+    ["2026-02-30", "2026-03-01"],
+    ["", "2026-03-01"],
+    ["2026-03-02", "2026-03-01"],
+    ["2026-01-01", "2027-01-02"],
+  ])("rejects invalid or excessive ranges: %s to %s", (start, end) => {
+    expect(() => prayerSchedule(start, end, defaultPlace)).toThrow();
+  });
+});
+
+describe("prayer timetable PDF", () => {
+  it("includes the selected dates, place, adjustments and formatted prayer times", () => {
+    const rows = prayerSchedule("2026-11-09", "2026-11-15", defaultPlace);
+    const doc = createPrayerTimetablePdf(rows, defaultPlace, defaultAdjustments, false);
+    const output = doc.output();
+    expect(doc.getNumberOfPages()).toBe(1);
+    for (const text of ["Lucknow, India", "Asia/Kolkata", "09 Nov 2026", "15 Nov 2026", "saher -10", "Saher ends", "Fajr", "Maghrib", "Page 1 of 1"]) {
+      expect(output).toContain(text);
+    }
+    expect(output).toContain(new Intl.DateTimeFormat("en", { timeZone: defaultPlace.timezone, hour: "2-digit", minute: "2-digit", hour12: true }).format(rows[0].prayers[1].time));
+  });
+  it("paginates a full year with repeated headers and every requested date", () => {
+    const rows = prayerSchedule("2028-01-01", "2028-12-31", defaultPlace);
+    const doc = createPrayerTimetablePdf(rows, defaultPlace, defaultAdjustments, true);
+    const output = doc.output();
+    expect(doc.getNumberOfPages()).toBeGreaterThan(1);
+    expect(output.match(/\(Saher ends\)/g)).toHaveLength(doc.getNumberOfPages());
+    const date = new Intl.DateTimeFormat("en-GB", { timeZone: defaultPlace.timezone, day: "2-digit", month: "short", year: "numeric" });
+    for (const row of rows) expect(output).toContain(date.format(row.day));
+    expect(output).toContain(`Page ${doc.getNumberOfPages()} of ${doc.getNumberOfPages()}`);
+  });
+  it("exports missing solar events as unavailable and rejects empty timetables", () => {
+    const place = { name: "Tromso", latitude: 69.65, longitude: 18.96, timezone: "Europe/Oslo" };
+    const rows = prayerSchedule("2026-12-20", "2026-12-20", place);
+    expect(createPrayerTimetablePdf(rows, place, defaultAdjustments, true).output()).toContain("Unavailable");
+    expect(() => createPrayerTimetablePdf([], defaultPlace, defaultAdjustments, false)).toThrow("valid date range");
   });
 });

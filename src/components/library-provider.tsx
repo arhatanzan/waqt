@@ -9,7 +9,6 @@ type LibraryContext = {
   ready: boolean;
   error: string;
   toggleAyat: (key: string) => void;
-  toggleHadith: (bookId: string, id: number) => void;
   saveNote: (key: string, text: string) => boolean;
   importLibrary: (text: string) => boolean;
 };
@@ -57,14 +56,6 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const toggleAyat = (key: string) => {
     commit((value) => ({ ...value, ayats: value.ayats.includes(key) ? value.ayats.filter((k) => k !== key) : [...value.ayats, key] }));
   };
-  const toggleHadith = (bookId: string, id: number) => {
-    commit((value) => ({
-      ...value,
-      hadiths: value.hadiths.some((item) => item.bookId === bookId && item.id === id)
-        ? value.hadiths.filter((item) => item.bookId !== bookId || item.id !== id)
-        : [...value.hadiths, { bookId, id }],
-    }));
-  };
   const saveNote = (key: string, text: string) => commit((value) => {
     const notes = { ...value.notes };
     if (text.trim()) notes[key] = { text, updatedAt: new Date().toISOString() };
@@ -84,7 +75,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       return false;
     }
   };
-  return <Context.Provider value={{ library, ready, error, toggleAyat, toggleHadith, saveNote, importLibrary }}>
+  return <Context.Provider value={{ library, ready, error, toggleAyat, saveNote, importLibrary }}>
     {error && <div role="alert" className="storage-error">{error}</div>}
     {children}
   </Context.Provider>;

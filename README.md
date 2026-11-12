@@ -26,8 +26,9 @@ npm start
 - `src/app/`: dedicated pages, shared layout, global styles, and restricted server-side Quran/Thaqalayn proxies.
 - `src/components/`: responsive shell, prayer dashboard, Surah/Juz reader, full hadith library, ingredient guide, saved library, and note editor.
 - `src/lib/`: validated API adapters, data/storage schemas, media parsing, prayer calculations, and tests.
-- `scripts/prepare-legacy.mjs`: copies the original static app into `public/timetable/` during production builds.
-- Original `src/index.html`, `src/js/`, `src/css/`, and `src/data/`: retained timetable, calendar, event, azaan, and PDF tools.
+- `src/components/prayer-timetable.tsx`: integrated weekly, monthly, and custom-range prayer timetable.
+- `src/lib/prayer-pdf.ts`: lazy-loaded, text-based A4 PDF export with automatic pagination.
+- `public/data/azaan.mp3`: audio used by the Prayer page's Azan player.
 
 ## Features and behavior
 
@@ -35,7 +36,9 @@ npm start
 - The header toggle collapses the desktop/tablet sidebar to a 70px icon rail and expands the content area. The preference persists across reloads. At phone widths (700px and below), bottom navigation replaces the sidebar.
 - The Prayer tab's Azan player provides native play/pause, seeking, and volume controls (where supported by the browser). It remains accessible when the sidebar is collapsed and on phones. Leaving Prayer removes the player and stops playback.
 - Prayer dashboard defaults to Lucknow. Search Open-Meteo cities or explicitly request geolocation; the selected city's IANA time zone drives dates and times, independently of the device zone.
-- Original Shia calculations are preserved: Fajr at -18°, Saher at -19° minus ten minutes, sunrise plus one minute, noon minus one minute, and evening -4.5° minus five minutes. Asr/Isha are not assigned new calculation rules. Polar missing events are marked unavailable rather than estimated.
+- Prayer calculations use Fajr at -18°, Saher at -19° minus ten minutes, sunrise plus one minute, noon minus one minute, and Maghrib at sunset. Each offset can be customized. Asr/Isha are not assigned new calculation rules. Polar missing events are marked unavailable rather than estimated.
+- The Prayer page includes Monday-to-Sunday weekly views, complete calendar months, and inclusive From/To date ranges of up to 366 days. Browse previous/next periods or return to today. Gregorian and calculated Hijri dates accompany every row. The timetable shares the dashboard's location, adjustments, and 12/24-hour setting; dates remain correct across daylight-saving changes and device time zones.
+- Download the selected range directly as a landscape A4 PDF with selectable text, alternating rows, repeated column headings, page numbers, location/time zone, date range, calculation rules, and custom offsets. PDF dependencies load only when exporting; no external PDF CDN or print dialog is required.
 - Hijri dates use the browser's calculated Islamic calendar; local moon-sighting dates may differ.
 - Complete UmmahAPI Surah and Juz indexes, Arabic/transliteration, toggleable translations, Ibn Kathir tafsir, and per-ayah Mishary Alafasy audio with pause, next, auto-advance, and repeat.
 - Every ayah can be bookmarked or annotated. **My Library → Saved Ayats** is the dedicated saved-verse view; **Notes** includes annotated verses even without bookmarks. Opening a saved reference scrolls to the corresponding ayah.
@@ -61,4 +64,4 @@ Authentication does not yet connect notes to GitHub or restrict local notes: sav
 
 The root `netlify.toml` runs `npm run build` and publishes `.next`; Netlify's automatic Next.js adapter handles server rendering and route handlers. Keep the existing `QURAN_API` variable available to builds/functions and redeploy. A plain static-file host cannot run this application's API proxy.
 
-Development and production builds preserve the original application at `/timetable/`, which redirects to `/timetable/index.html` (including its original external CDN dependencies). The original documentation is retained in `public/README.md`.
+The app has a single Next.js implementation; development and production builds no longer copy a second static application. Existing `/timetable/` and `/timetable/index.html` links redirect to `/prayer#prayer-timetable`.

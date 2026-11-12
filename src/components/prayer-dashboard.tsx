@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowDownToLine, ArrowRight, BookOpen, Check, ChevronRight, Compass, Heart, LocateFixed, MapPin, Moon, Search, Sunrise, Sun, Sunset } from "lucide-react";
 import { z } from "zod";
-import { countdown, dateAtLocation, defaultPlace, defaultAdjustments, nextPrayer, prayerTimes, type Place, type PrayerAdjustments } from "@/lib/prayer";
+import { calendarDate, countdown, dateAtLocation, defaultPlace, defaultAdjustments, formatPrayerTime, nextPrayer, prayerTimes, type Place, type PrayerAdjustments } from "@/lib/prayer";
+import PrayerTimetable from "./prayer-timetable";
 
 const placeSchema = z.object({ name: z.string(), latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), timezone: z.string().refine((value) => {
   try { new Intl.DateTimeFormat("en", { timeZone: value }); return true; } catch { return false; }
@@ -87,7 +88,7 @@ export default function PrayerDashboard() {
   const day = now ? dateAtLocation(now, place.timezone).getTime() : null;
   const times = useMemo(() => day === null ? [] : prayerTimes(new Date(day), place, adjustments), [day, place, adjustments]);
   const next = now ? nextPrayer(now, place, adjustments) : undefined;
-  const formatTime = (time: Date) => Number.isNaN(time.getTime()) ? "Unavailable" : new Intl.DateTimeFormat("en", { timeZone: place.timezone, hour: "2-digit", minute: "2-digit", hour12: !use24Hour }).format(time);
+  const formatTime = (time: Date) => formatPrayerTime(time, place.timezone, use24Hour);
   const hijri = now ? new Intl.DateTimeFormat("en-u-ca-islamic", { timeZone: place.timezone, day: "numeric", month: "long", year: "numeric" }).format(now) : "Loading date…";
   const gregorian = now ? new Intl.DateTimeFormat("en", { timeZone: place.timezone, weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(now) : "";
   return <>
@@ -134,8 +135,9 @@ export default function PrayerDashboard() {
         </article>;
       })}</div>
       {times.some((prayer) => Number.isNaN(prayer.time.getTime())) && <p className="notice" role="alert">Some solar events do not occur at this latitude today. Ask your local authority for high-latitude guidance; no estimated times are substituted.</p>}
-      <div className="schedule-note"><Compass size={14} /><span>Fajr uses −18°, Saher uses −19° with a 10-minute precaution, and Maghrib is calculated from sunset. Adjustments can be customized above. Asr and Isha may be combined; consult your marja.</span><a href="/timetable/" target="_blank" rel="noopener noreferrer"><ArrowDownToLine size={14} /> Full timetable</a></div>
+      <div className="schedule-note"><Compass size={14} /><span>Fajr uses −18°, Saher uses −19° with a 10-minute precaution, and Maghrib is calculated from sunset. Adjustments can be customized above. Asr and Isha may be combined; consult your marja.</span><a href="#prayer-timetable"><ArrowDownToLine size={14} /> Full timetable</a></div>
     </section>
+    {now && <PrayerTimetable place={place} adjustments={adjustments} use24Hour={use24Hour} today={calendarDate(now, place.timezone)} />}
     <section className="reflection-grid">
       <article className="daily-reflection"><span className="eyebrow"><span className="little-line" /> A VERSE TO CARRY WITH YOU</span><p className="arabic" lang="ar" dir="rtl">فَإِنَّ مَعَ الْعُسْرِ يُسْرًا</p><blockquote>“For indeed, with hardship comes ease.”</blockquote><div className="between"><span className="muted small">Ash-Sharh · 94:5</span><Link className="text-button" href="/quran?ayah=94:5">Open the Quran <ArrowRight size={16} /></Link></div></article>
       <article className="explore-card"><div className="explore-icon"><BookOpen size={24} /></div><div><span className="eyebrow">WORDS THAT GUIDE</span><h3>Make room for reflection.</h3><p className="muted">Read a verse. Save a thought.<br />Let its meaning stay with you.</p><Link className="text-button" href="/quran">Continue your journey <ArrowRight size={16} /></Link></div></article>

@@ -28,12 +28,10 @@ export const verseKeySchema = z.string().refine((value) => {
 export const librarySchema = z.object({
   version: z.literal(1),
   ayats: z.array(verseKeySchema),
-  duas: z.array(z.number().int().positive()),
-  hadiths: z.array(z.object({ bookId: z.string().refine(validBookId, "Invalid book reference"), id: z.number().int().positive() })).default([]),
   notes: z.record(verseKeySchema, z.object({
     text: z.string().max(20000),
     updatedAt: z.string().datetime(),
   })),
 });
 export type Library = z.infer<typeof librarySchema>;
-export const emptyLibrary: Library = { version: 1, ayats: [], duas: [], hadiths: [], notes: {} };
+export const emptyLibrary: Library = { version: 1, ayats: [], notes: {} };
