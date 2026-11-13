@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Bookmark, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FilePenLine, Headphones, Pause, Play, Repeat, Search, SkipForward, X } from "lucide-react";
+import { BookOpen, Bookmark, ChevronLeft, ChevronRight, FilePenLine, Headphones, Pause, Play, Repeat, Search, SkipForward, X, ChevronDown, Settings } from "lucide-react";
 import { getAyahAudio, getReading, getSurahs, getTafsir } from "@/lib/api";
 import type { Surah, Verse } from "@/lib/models";
 import { useLibrary } from "./library-provider";
@@ -29,7 +29,12 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
   const [audioLoading, setAudioLoading] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [audioSpeed, setAudioSpeed] = useState(1);
-  const [collapsedIndex, setCollapsedIndex] = useState<Set<number>>(new Set());
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [pane2Collapsed, setPane2Collapsed] = useState(false);
+  const [pane3Collapsed, setPane3Collapsed] = useState(false);
+  const [headerMainNavCollapsed, setHeaderMainNavCollapsed] = useState(false);
+  const [headerQuranNavCollapsed, setHeaderQuranNavCollapsed] = useState(false);
+  const [headerSettingsCollapsed, setHeaderSettingsCollapsed] = useState(false);
   const [showNavigationModal, setShowNavigationModal] = useState(false);
   const [navigationTab, setNavigationTab] = useState<"surah" | "verse" | "juz" | "page" | "listen" | "reflect" | "study" | "bookmark">("surah");
   const [verseInput, setVerseInput] = useState("");
@@ -116,68 +121,161 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
   const options = kind === "surah" ? surahs.filter((surah) => `${surah.number} ${surah.name_english} ${surah.name_translation} ${surah.name_arabic}`.toLowerCase().includes(query.toLowerCase())) :
     Array.from({ length: 30 }, (_, index) => index + 1).filter((value) => `juz ${value}`.includes(query.toLowerCase()));
   return <>
-    <div className="page-heading"><div><span className="eyebrow">READ · LISTEN · REFLECT</span><h1>The noble Quran<span className="brand-dot">.</span></h1><p className="muted">Timeless guidance. A personal journey, one ayah at a time.</p></div><span className="heading-icon"><BookOpen size={30} /></span></div>
-    <div className="quran-layout"><aside className="quran-index panel">
-      <div className="segmented"><button className={kind === "surah" ? "selected" : ""} onClick={() => { setKind("surah"); setNumber(1); setQuery(""); }}>Surah</button><button className={kind === "juz" ? "selected" : ""} onClick={() => { setKind("juz"); setNumber(1); setQuery(""); }}>Juz</button></div>
-      <div className="search-field"><Search size={16} /><input placeholder={`Search ${kind}s…`} aria-label={`Search ${kind} index`} value={query} onChange={(event) => setQuery(event.target.value)} /></div>
-      <div className="index-list">
-        {indexError && <p className="notice" role="alert">{indexError} <button onClick={() => setRetry(retry + 1)}>Retry</button></p>}
-        {!indexError && kind === "surah" && !surahs.length && <p className="muted">Loading surah index…</p>}
-        {options.map((option) => {
-          const value = typeof option === "number" ? option : option.number;
-          const isCollapsed = collapsedIndex.has(value);
-          return <div key={value}>
-            <div className={`index-row ${value === number ? "selected" : ""}`} onClick={() => setNumber(value)} role="button" tabIndex={0} aria-current={value === number ? "true" : undefined}>
-              <span className="surah-number">{value}</span><span><strong>{typeof option === "number" ? `Juz ${value}` : option.name_english}</strong><small>{typeof option === "number" ? "Daily reading portion" : `${option.name_translation} · ${option.verses_count} ayats`}</small></span>
-              {typeof option !== "number" && <span className="arabic" lang="ar">{option.name_arabic}</span>}
-              {typeof option !== "number" && <button 
-                className="icon-button collapse-toggle" 
-                aria-label={isCollapsed ? "Expand" : "Collapse"}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setCollapsedIndex(prev => {
-                    const newSet = new Set(prev);
-                    if (newSet.has(value)) newSet.delete(value);
-                    else newSet.add(value);
-                    return newSet;
-                  });
-                }}
-              >{isCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}</button>}
-            </div>
-          </div>;
-        })}
-        {!options.length && (surahs.length > 0 || kind === "juz") && <p className="empty small">No matches found.</p>}
+    {/* Compact Header with Breadcrumbs */}
+    <div className="page-heading">
+      <div>
+        <span className="eyebrow">{kind === "surah" ? `${currentSurah?.revelation_place || "QURAN"}` : "A DAILY PORTION"}</span>
+        <h1>{kind === "juz" ? `Juz ${number}` : currentSurah?.name_english || `Surah ${number}`}</h1>
       </div>
-    </aside>
-    <section className="reader"><header className="reader-heading panel"><span className="eyebrow">{kind === "surah" ? `${currentSurah?.revelation_place || "QURAN"} · ${verses.length} AYATS` : "A DAILY PORTION"}</span>
-      <div className="between"><h2>{kind === "juz" ? `Juz ${number}` : currentSurah?.name_english || `Surah ${number}`}</h2><span lang="ar" className="arabic reader-arabic">{kind === "surah" && currentSurah?.name_arabic}</span></div>
-      <div className="reader-settings"><label><input type="checkbox" checked={showTranslation} onChange={(event) => setShowTranslation(event.target.checked)} /> Translation</label><label><input type="checkbox" checked={showTransliteration} onChange={(event) => setShowTransliteration(event.target.checked)} /> Transliteration</label><label><input type="checkbox" checked={urduScript} onChange={(event) => setUrduScript(event.target.checked)} /> Urdu Script</label>
-        <select aria-label="Translation language" value={translation} onChange={(event) => setTranslation(event.target.value)}><option value="sahih_international">English · Sahih International</option><option value="pickthall">English · Pickthall</option><option value="yusuf_ali">English · Yusuf Ali</option><option value="urdu">Urdu</option><option value="french">French</option><option value="indonesian">Indonesian</option><option value="turkish">Turkish</option></select></div>
       <button className="nav-modal-trigger" onClick={() => setShowNavigationModal(true)} title="Open navigation (Ctrl+K)">
-        <span>Search location</span>
         <kbd>⌘K</kbd>
       </button>
-    </header>
-    {error && <div className="notice" role="alert">{error} <button onClick={() => setRetry(retry + 1)}>Retry</button></div>}
-    {loading && <div className="loading panel" role="status"><BookOpen size={28} /><p>Opening your reading…</p></div>}
-    {verses.map((verse, index) => <article id={`ayah-${verse.verse_key}`} className={`ayah-card panel ${active === index ? "is-playing" : ""} ${urduScript ? "urdu-script" : ""}`} key={verse.verse_key}>
-      <div className="between"><span className="ayah-reference">{verse.verse_key}</span><div className="ayah-actions">
-        <button className="icon-button" aria-label={`Play ayah ${verse.verse_key}`} onClick={() => { if (active === index && playing) audio.current?.pause(); else void play(index); }}>{active === index && playing ? <Pause size={17} /> : <Play size={17} />}</button>
-        <button className={`icon-button ${library.ayats.includes(verse.verse_key) ? "is-saved" : ""}`} disabled={!ready} aria-pressed={library.ayats.includes(verse.verse_key)} aria-label={`Bookmark ayah ${verse.verse_key}`} onClick={() => toggleAyat(verse.verse_key)}><Bookmark size={17} fill={library.ayats.includes(verse.verse_key) ? "currentColor" : "none"} /></button>
-      </div></div>
-      <p className="arabic ayah-text" dir="rtl" lang={urduScript ? "ur" : "ar"}>{verse.arabic}</p>
-      {showTransliteration && <p className="transliteration">{verse.transliteration}</p>}
-      {showTranslation && <p className="translation" lang={translation === "urdu" ? "ur" : undefined} dir={translation === "urdu" ? "rtl" : undefined}>{verse.translations[translation] || "This translation is unavailable for this ayah."}</p>}
-      <div className="ayah-footer"><button className="text-button" disabled={!ready} onClick={() => setNote(verse.verse_key)}><FilePenLine size={15} />{library.notes[verse.verse_key] ? "Edit note" : "Write note"}</button><button className="text-button muted" disabled={!!tafsirLoading} onClick={() => void openTafsir(verse.verse_key)}>{tafsirLoading === verse.verse_key ? "Loading…" : "Read tafsir"} <ChevronRight size={14} /></button></div>
-      {tafsir?.key === verse.verse_key && <div className="tafsir"><div className="between"><strong>{tafsir.name}</strong><button className="icon-button" aria-label="Close tafsir" onClick={() => setTafsir(undefined)}><X size={16} /></button></div><p>{tafsir.text}</p></div>}
-    </article>)}
-    {!loading && !error && !verses.length && <div className="empty panel">No ayats returned. <button onClick={() => setRetry(retry + 1)}>Try again</button></div>}
-    <div className="reading-pagination"><button className="button secondary" disabled={number <= 1} onClick={() => setNumber(number - 1)}><ChevronLeft size={16} /> Previous {kind}</button><button className="button secondary" disabled={number >= (kind === "surah" ? 114 : 30)} onClick={() => setNumber(number + 1)}>Next {kind} <ChevronRight size={16} /></button></div>
-    </section></div>
-    <div className="audio-player"><span className="audio-icon"><Headphones size={21} /></span><div><strong>{audioLoading ? "Loading recitation…" : active === null ? "Listen & reflect" : `Ayah ${verses[active]?.verse_key}`}</strong><small>Mishary Rashid Alafasy</small></div>
-      <button className="play-button" aria-label={playing ? "Pause recitation" : "Play recitation"} disabled={!verses.length || audioLoading} onClick={() => void togglePlayback()}>{playing ? <Pause size={20} /> : <Play size={20} />}</button>
-      <button className="icon-button" aria-label="Next ayah" disabled={audioLoading || active !== null && active >= verses.length - 1 || !verses.length} onClick={() => void play(active === null ? 0 : active + 1)}><SkipForward size={20} /></button>
-      <button className={`icon-button ${repeat ? "is-saved" : ""}`} aria-label="Repeat current ayah" aria-pressed={repeat} onClick={() => setRepeat(!repeat)}><Repeat size={19} /></button>
+    </div>
+
+    {/* Three-Pane Vertical Navigation Layout */}
+    <div className="quran-layout">
+      {/* Pane 1: Primary App Navigation (slim vertical bar) */}
+      <nav className="quran-pane-primary">
+        <div className="quran-pane-primary-toggle">
+          <button
+            className={kind === "surah" ? "active" : ""}
+            onClick={() => { setKind("surah"); setNumber(1); setQuery(""); }}
+            title="Read by Surah"
+            aria-label="Read by Surah"
+          >
+            <BookOpen size={20} />
+          </button>
+          <button
+            className={kind === "juz" ? "active" : ""}
+            onClick={() => { setKind("juz"); setNumber(1); setQuery(""); }}
+            title="Read by Juz"
+            aria-label="Read by Juz"
+          >
+            <Bookmark size={20} />
+          </button>
+          <button
+            className={pane2Collapsed ? "" : "active"}
+            onClick={() => setPane2Collapsed(!pane2Collapsed)}
+            title={pane2Collapsed ? "Expand navigation" : "Collapse navigation"}
+            aria-label={pane2Collapsed ? "Expand navigation" : "Collapse navigation"}
+          >
+            <ChevronLeft size={20} />
+          </button>
+        </div>
+      </nav>
+
+      {/* Pane 2: Content Index (collapsible) */}
+      <aside className={`quran-index panel ${pane2Collapsed ? "collapsed" : ""}`}>
+        <div className="segmented">
+          <button className={kind === "surah" ? "selected" : ""} onClick={() => { setKind("surah"); setNumber(1); setQuery(""); }}>Surah</button>
+          <button className={kind === "juz" ? "selected" : ""} onClick={() => { setKind("juz"); setNumber(1); setQuery(""); }}>Juz</button>
+        </div>
+        <div className="search-field">
+          <Search size={16} />
+          <input placeholder={`Search ${kind}s…`} aria-label={`Search ${kind} index`} value={query} onChange={(event) => setQuery(event.target.value)} />
+        </div>
+        <div className="index-list">
+          {indexError && <p className="notice" role="alert">{indexError} <button onClick={() => setRetry(retry + 1)}>Retry</button></p>}
+          {!indexError && kind === "surah" && !surahs.length && <p className="muted">Loading surah index…</p>}
+          {options.map((option) => {
+            const value = typeof option === "number" ? option : option.number;
+            return <div key={value}>
+              <div className={`index-row ${value === number ? "selected" : ""}`} onClick={() => setNumber(value)} role="button" tabIndex={0} aria-current={value === number ? "true" : undefined}>
+                <span className="surah-number">{value}</span><span><strong>{typeof option === "number" ? `Juz ${value}` : option.name_english}</strong><small>{typeof option === "number" ? "Daily reading" : `${option.name_translation} · ${option.verses_count} ayats`}</small></span>
+                {typeof option !== "number" && <span className="arabic" lang="ar">{option.name_arabic}</span>}
+              </div>
+            </div>;
+          })}
+          {!options.length && (surahs.length > 0 || kind === "juz") && <p className="empty small">No matches found.</p>}
+        </div>
+      </aside>
+
+      {/* Pane 3: Contextual Tools & Settings (collapsible) */}
+      <aside className={`quran-settings-pane ${pane3Collapsed ? "collapsed" : ""}`}>
+        <div className="settings-section-title">Display</div>
+        <div className="settings-content">
+          <div className="settings-row">
+            <label><input type="checkbox" checked={showTranslation} onChange={(e) => setShowTranslation(e.target.checked)} /> Translation</label>
+          </div>
+          <div className="settings-row">
+            <label><input type="checkbox" checked={showTransliteration} onChange={(e) => setShowTransliteration(e.target.checked)} /> Transliteration</label>
+          </div>
+          <div className="settings-row">
+            <label><input type="checkbox" checked={urduScript} onChange={(e) => setUrduScript(e.target.checked)} /> Urdu Script</label>
+          </div>
+        </div>
+
+        <div className="settings-section-title">Language</div>
+        <div className="settings-content">
+          <select aria-label="Translation language" value={translation} onChange={(e) => setTranslation(e.target.value)} className="translation-select">
+            <option value="sahih_international">Sahih International</option>
+            <option value="pickthall">Pickthall</option>
+            <option value="yusuf_ali">Yusuf Ali</option>
+            <option value="urdu">Urdu</option>
+            <option value="french">French</option>
+            <option value="indonesian">Indonesian</option>
+            <option value="turkish">Turkish</option>
+          </select>
+        </div>
+
+        <button
+          className="quran-settings-toggle"
+          onClick={() => setPane3Collapsed(!pane3Collapsed)}
+          title={pane3Collapsed ? "Expand settings" : "Collapse settings"}
+          aria-label={pane3Collapsed ? "Expand settings" : "Collapse settings"}
+        >
+          <ChevronLeft size={18} />
+        </button>
+      </aside>
+
+      {/* Main Reading Area */}
+      <section className="reader">
+        <header className="reader-heading">
+          <div className="heading-top">
+            <div className="heading-title">
+              <span className="eyebrow">{kind === "surah" ? `${verses.length} AYATS` : "DAILY PORTION"}</span>
+              <h2>{kind === "juz" ? `Juz ${number}` : currentSurah?.name_english || `Surah ${number}`}</h2>
+              {kind === "surah" && <span lang="ar" className="arabic reader-arabic">{currentSurah?.name_arabic}</span>}
+            </div>
+          </div>
+        </header>
+        
+        <div className="reading-content">
+          {error && <div className="notice" role="alert">{error} <button onClick={() => setRetry(retry + 1)}>Retry</button></div>}
+          {loading && <div className="loading panel" role="status"><BookOpen size={28} /><p>Opening your reading…</p></div>}
+          {verses.map((verse, index) => <article id={`ayah-${verse.verse_key}`} className={`ayah-card panel ${active === index ? "is-playing" : ""} ${urduScript ? "urdu-script" : ""}`} key={verse.verse_key}>
+            <div className="between"><span className="ayah-reference">{verse.verse_key}</span><div className="ayah-actions">
+              <button className="icon-button" aria-label={`Play ayah ${verse.verse_key}`} onClick={() => { if (active === index && playing) audio.current?.pause(); else void play(index); }}>{active === index && playing ? <Pause size={17} /> : <Play size={17} />}</button>
+              <button className={`icon-button ${library.ayats.includes(verse.verse_key) ? "is-saved" : ""}`} disabled={!ready} aria-pressed={library.ayats.includes(verse.verse_key)} aria-label={`Bookmark ayah ${verse.verse_key}`} onClick={() => toggleAyat(verse.verse_key)}><Bookmark size={17} fill={library.ayats.includes(verse.verse_key) ? "currentColor" : "none"} /></button>
+            </div></div>
+            <p className="arabic ayah-text" dir="rtl" lang={urduScript ? "ur" : "ar"}>{verse.arabic}</p>
+            {showTransliteration && <p className="transliteration">{verse.transliteration}</p>}
+            {showTranslation && <p className="translation" lang={translation === "urdu" ? "ur" : undefined} dir={translation === "urdu" ? "rtl" : undefined}>{verse.translations[translation] || "This translation is unavailable for this ayah."}</p>}
+            <div className="ayah-footer"><button className="text-button" disabled={!ready} onClick={() => setNote(verse.verse_key)}><FilePenLine size={15} />{library.notes[verse.verse_key] ? "Edit note" : "Write note"}</button><button className="text-button muted" disabled={!!tafsirLoading} onClick={() => void openTafsir(verse.verse_key)}>{tafsirLoading === verse.verse_key ? "Loading…" : "Read tafsir"} <ChevronRight size={14} /></button></div>
+            {tafsir?.key === verse.verse_key && <div className="tafsir"><div className="between"><strong>{tafsir.name}</strong><button className="icon-button" aria-label="Close tafsir" onClick={() => setTafsir(undefined)}><X size={16} /></button></div><p>{tafsir.text}</p></div>}
+          </article>)}
+          {!loading && !error && !verses.length && <div className="empty panel">No ayats returned. <button onClick={() => setRetry(retry + 1)}>Try again</button></div>}
+          <div className="reading-pagination"><button className="button secondary" disabled={number <= 1} onClick={() => setNumber(number - 1)}><ChevronLeft size={16} /> Previous {kind}</button><button className="button secondary" disabled={number >= (kind === "surah" ? 114 : 30)} onClick={() => setNumber(number + 1)}>Next {kind} <ChevronRight size={16} /></button></div>
+        </div>
+      </section>
+    </div>
+
+    {/* Fixed Audio Player at Bottom */}
+    <div className="audio-player">
+      <span className="audio-icon"><Headphones size={21} /></span>
+      <div>
+        <strong>{audioLoading ? "Loading recitation…" : active === null ? "Listen & reflect" : `Ayah ${verses[active]?.verse_key}`}</strong>
+        <small>Mishary Rashid Alafasy</small>
+      </div>
+      <button className="play-button" aria-label={playing ? "Pause recitation" : "Play recitation"} disabled={!verses.length || audioLoading} onClick={() => void togglePlayback()}>
+        {playing ? <Pause size={20} /> : <Play size={20} />}
+      </button>
+      <button className="icon-button" aria-label="Next ayah" disabled={audioLoading || active !== null && active >= verses.length - 1 || !verses.length} onClick={() => void play(active === null ? 0 : active + 1)}>
+        <SkipForward size={20} />
+      </button>
+      <button className={`icon-button ${repeat ? "is-saved" : ""}`} aria-label="Repeat current ayah" aria-pressed={repeat} onClick={() => setRepeat(!repeat)}>
+        <Repeat size={19} />
+      </button>
       <select className="audio-speed" aria-label="Playback speed" value={audioSpeed} onChange={(e) => {
         setAudioSpeed(Number(e.target.value));
         if (audio.current) audio.current.playbackRate = Number(e.target.value);
@@ -189,7 +287,9 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
       </select>
       <audio ref={audio} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setError("The recitation could not be loaded. Check your connection and try again."); }} onEnded={() => { if (repeat && active !== null) void play(active); else if (active !== null && active < verses.length - 1) void play(active + 1); else setPlaying(false); }} />
     </div>
+
     {note && <NoteEditor key={note} verseKey={note} onClose={() => setNote(undefined)} />}
+
     {showNavigationModal && (
       <div className="nav-modal-overlay" onClick={() => setShowNavigationModal(false)}>
         <div className="nav-modal" onClick={(e) => e.stopPropagation()}>

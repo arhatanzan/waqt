@@ -332,6 +332,9 @@ small {
   margin-left: var(--sidebar-width);
   min-width: 0;
   transition: width 0.3s ease, margin-left 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
 }
 
 .topbar {
@@ -416,9 +419,13 @@ small {
 
 main {
   max-width: 1450px;
-  padding: 37px 44px 0;
+  padding: 0;
   margin: auto;
   outline: none;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
 }
 
 .page-heading {
@@ -426,7 +433,19 @@ main {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 28px;
+  margin-bottom: 0;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.page-heading h1 {
+  font-size: 18px;
+  margin: 0;
+}
+
+.page-heading .eyebrow {
+  margin-bottom: 4px;
 }
 
 .page-heading .eyebrow {
@@ -1098,22 +1117,203 @@ main {
   font-size: 12px;
 }
 
-.quran-layout {
-  display: grid;
-  grid-template-columns: 265px minmax(0,1fr);
-  gap: 22px;
-  align-items: start;
-  padding-bottom: 95px;
+/* Quran Page Specific Layout */
+#main-content > motion-div > div > .page-heading {
+  position: sticky;
+  top: 0;
+  z-index: 40;
 }
 
+/* For pages with padding (prayer, saved) */
+#main-content > motion-div > div:not(:has(.quran-layout)) {
+  padding: 37px 44px 0;
+}
+
+#main-content > motion-div > div > .quran-layout {
+  flex: 1;
+}
+
+.quran-layout {
+  display: grid;
+  grid-template-columns: 70px 280px 300px minmax(0,1fr);
+  gap: 0;
+  align-items: start;
+  padding-bottom: 85px;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Pane 1: Primary App Navigation (slim vertical bar) */
+.quran-pane-primary {
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 0;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.quran-pane-primary-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+}
+
+.quran-pane-primary button {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin: 0 auto;
+}
+
+.quran-pane-primary button:hover {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.quran-pane-primary button.active {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* Pane 2: Content Index (collapsible) */
 .quran-index {
-  position: sticky;
-  top: 20px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  position: relative;
   padding: 13px;
+  transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-width: 280px;
+}
+
+.quran-index.collapsed {
+  min-width: 50px;
+  max-width: 50px;
+  padding: 13px 5px;
+}
+
+.quran-index.collapsed .segmented,
+.quran-index.collapsed .search-field,
+.quran-index.collapsed .index-list {
+  display: none;
+}
+
+.sidebar-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: var(--ink);
+  padding: 0;
+}
+
+.sidebar-toggle:hover {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.quran-index.collapsed .sidebar-toggle svg {
+  transform: scaleX(-1);
 }
 
 .quran-index .search-field {
   margin: 14px 0;
+}
+
+/* Pane 3: Contextual Tools & Settings (collapsible) */
+.quran-settings-pane {
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  padding: 13px;
+  transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-width: 300px;
+  position: relative;
+}
+
+.quran-settings-pane.collapsed {
+  min-width: 50px;
+  max-width: 50px;
+  padding: 13px 5px;
+}
+
+.quran-settings-pane.collapsed .settings-section-title,
+.quran-settings-pane.collapsed .settings-content {
+  display: none;
+}
+
+.quran-settings-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: var(--ink);
+  padding: 0;
+  margin: 0 auto;
+}
+
+.quran-settings-toggle:hover {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.quran-settings-pane.collapsed .quran-settings-toggle svg {
+  transform: scaleX(-1);
+}
+
+.settings-section-title {
+  font-size: 11px;
+  letter-spacing: 1.2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin: 14px 0 8px;
+}
+
+.settings-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .index-list {
@@ -1170,23 +1370,324 @@ main {
   color: var(--green);
 }
 
+.reader {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
 .reader-heading {
-  padding: 22px 24px;
-  margin-bottom: 16px;
+  padding: 12px 20px;
+  margin-bottom: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  z-index: 50;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.heading-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.heading-title {
+  flex: 1;
+  min-width: 0;
 }
 
 .reader-heading .eyebrow {
   text-transform: uppercase;
-  font-size: 9px;
+  font-size: 8px;
+  letter-spacing: 0.5px;
+  margin: 0;
 }
 
 .reader-heading h2 {
-  font-size: 25px;
-  margin: 7px 0 16px;
+  font-size: 16px;
+  margin: 0;
+  font-weight: 700;
+}
+
+.reader-heading .between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
 .reader-arabic {
-  font-size: 29px;
+  font-size: 18px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.reader-heading .between > h2 {
+  flex: 1;
+  min-width: 0;
+}
+
+.reader-settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+/* Header Navigation Grid */
+.header-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.nav-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nav-section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.nav-section-toggle:hover {
+  background: rgba(0, 0, 0, 0.02);
+  border-color: var(--green);
+}
+
+.nav-section-toggle svg:last-child {
+  transition: transform 0.2s ease;
+  opacity: 0.6;
+  margin-left: auto;
+}
+
+.nav-section.collapsed .nav-section-toggle svg:last-child {
+  transform: rotate(-90deg);
+}
+
+.nav-section.collapsed .nav-section-content {
+  display: none;
+}
+
+.nav-section-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: slideDown 0.2s ease-out;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Segmented inline buttons */
+.segmented-inline {
+  display: flex;
+  gap: 4px;
+}
+
+.segmented-inline button {
+  flex: 1;
+  padding: 8px 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.segmented-inline button:hover {
+  border-color: var(--green);
+  color: var(--ink);
+}
+
+.segmented-inline button.selected {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* Navigation search input */
+.nav-search-input {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface-soft);
+  font-size: 12px;
+  color: var(--ink);
+  transition: all 0.2s ease;
+}
+
+.nav-search-input:hover {
+  border-color: var(--green);
+}
+
+.nav-search-input:focus {
+  outline: none;
+  border-color: var(--green);
+  background: var(--surface);
+  box-shadow: 0 0 0 2px rgba(0, 128, 0, 0.1);
+}
+
+/* Quick navigation list */
+.quick-nav-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  max-height: 120px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--green) transparent;
+}
+
+.quick-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 10px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+  min-height: 50px;
+  justify-content: center;
+}
+
+.quick-nav-item:hover {
+  border-color: var(--green);
+  background: rgba(0, 128, 0, 0.05);
+  color: var(--ink);
+}
+
+.quick-nav-item.active {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--green);
+  font-weight: 600;
+}
+
+.quick-nav-item .nav-num {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+/* Settings content */
+.settings-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.settings-row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.settings-row input[type="checkbox"] {
+  cursor: pointer;
+  width: 14px;
+  height: 14px;
+}
+
+.translation-select {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface-soft);
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.translation-select:hover {
+  border-color: var(--green);
+}
+
+.translation-select:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px rgba(0, 128, 0, 0.1);
+}
+
+.controls-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+  transition: all 0.2s ease;
+}
+
+.controls-toggle:hover {
+  background: rgba(0, 0, 0, 0.02);
+  border-color: var(--green);
+}
+
+.controls-toggle svg:last-child {
+  transition: transform 0.2s ease;
+  opacity: 0.6;
+}
+
+.controls-toggle svg:last-child.rotated {
+  transform: rotate(180deg);
 }
 
 .reader-controls {
@@ -1225,36 +1726,79 @@ main {
   display: flex;
   align-items: center;
   gap: 14px;
+  padding: 10px 0;
   flex-wrap: wrap;
-  border-top: 1px solid var(--line);
-  padding-top: 15px;
+}
+
+.settings-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
 }
 
 .reader-settings label {
   display: flex;
-  gap: 5px;
+  gap: 6px;
   align-items: center;
-  font-size: 10px;
-  color: var(--muted);
+  font-size: 11px;
+  color: var(--ink);
+  font-weight: 500;
+  padding: 6px 10px;
+  background: var(--surface-soft);
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.reader-settings label:hover {
+  border-color: var(--green);
+  background: rgba(0, 0, 0, 0.02);
 }
 
 input[type=checkbox] {
   accent-color: var(--green);
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
 }
 
 .reader-settings select {
   background: var(--surface-soft);
   border: 1px solid var(--line);
-  padding: 6px 8px;
-  border-radius: 5px;
-  font-size: 10px;
-  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 11px;
+  max-width: 200px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 500;
+}
+
+.reader-settings select:hover {
+  border-color: var(--green);
+  background: var(--surface);
+}
+
+.reader-settings select:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-soft);
+}
+
+.reading-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+  min-width: 0;
 }
 
 .ayah-card {
-  padding: 21px 24px;
-  margin-bottom: 14px;
-  scroll-margin-top: 25px;
+  padding: 20px;
+  margin: 0 0 16px 0;
+  scroll-margin-top: 120px;
 }
 
 .ayah-card.is-playing {
@@ -1353,19 +1897,20 @@ input[type=checkbox] {
 
 .audio-player {
   position: fixed;
-  bottom: 20px;
-  left: calc(var(--sidebar-width) + (100vw - var(--sidebar-width)) / 2);
-  transform: translateX(-50%);
+  bottom: 0;
+  left: 0;
+  right: 0;
   display: flex;
   align-items: center;
   gap: 15px;
   z-index: 25;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 15px;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
   padding: 14px 22px;
-  box-shadow: 0 10px 40px #0002;
-  width: min(570px,calc(100vw - var(--sidebar-width) - 40px));
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.05);
+  width: 100%;
+  height: 75px;
 }
 
 .audio-player strong {
@@ -2851,11 +3396,7 @@ input[type=checkbox] {
   .timetable-table th, .timetable-table td { padding: 10px; }
 }
 
-/* Quran Collapsible Sidebar */
-.collapse-toggle {
-  margin-left: auto;
-  flex-shrink: 0;
-}
+/* Quran Settings and Layout */
 
 /* Urdu Script Support */
 .ayah-text[lang="ur"] {
@@ -2907,22 +3448,23 @@ input[type=checkbox] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px;
+  padding: 20px;
   border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 16px;
+  background: linear-gradient(135deg, var(--surface-soft) 0%, var(--surface) 100%);
 }
 
 .nav-tabs {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   background: var(--surface-soft);
-  padding: 4px;
-  border-radius: 10px;
+  padding: 6px;
+  border-radius: 12px;
 }
 
 .nav-tab {
-  padding: 8px 16px;
+  padding: 10px 18px;
   border: none;
   background: transparent;
   color: var(--muted);
@@ -2931,17 +3473,19 @@ input[type=checkbox] {
   cursor: pointer;
   border-radius: 8px;
   transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
 .nav-tab:hover {
   color: var(--ink);
-  background: var(--line);
+  background: rgba(0,0,0,0.05);
 }
 
 .nav-tab.active {
   background: var(--surface);
   color: var(--green);
   box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  font-weight: 600;
 }
 
 .nav-close {
@@ -2980,43 +3524,49 @@ input[type=checkbox] {
 .nav-search {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: 12px;
+  padding: 16px;
   border-bottom: 1px solid var(--line);
   background: var(--surface-soft);
 }
 
 .nav-search svg {
-  color: var(--muted);
+  color: var(--green);
   flex-shrink: 0;
+  opacity: 0.7;
 }
 
 .nav-search input {
   flex: 1;
   background: var(--surface);
   border: 1px solid var(--line);
-  padding: 10px 12px;
+  padding: 12px 14px;
   border-radius: 8px;
   font-size: 14px;
   transition: all 0.2s ease;
 }
 
+.nav-search input::placeholder {
+  color: var(--muted);
+}
+
 .nav-search input:focus {
   border-color: var(--green);
   box-shadow: 0 0 0 3px var(--green-soft);
+  background: var(--surface);
 }
 
 .nav-list {
   flex: 1;
   overflow-y: auto;
-  padding: 8px 0;
+  padding: 12px 0;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 14px;
+  padding: 14px 16px;
   border: none;
   background: transparent;
   color: var(--ink);
@@ -3029,23 +3579,31 @@ input[type=checkbox] {
 
 .nav-item:hover {
   background: var(--surface-soft);
+  transform: translateX(4px);
 }
 
 .nav-item.active {
   background: var(--green-soft);
   color: var(--green);
+  font-weight: 500;
 }
 
 .nav-number {
   font-weight: 600;
-  min-width: 30px;
-  text-align: center;
+  min-width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-soft);
+  border-radius: 6px;
   color: var(--muted);
   font-size: 12px;
 }
 
 .nav-item.active .nav-number {
-  color: var(--green);
+  background: var(--green);
+  color: white;
 }
 
 .nav-name {
@@ -3076,30 +3634,29 @@ input[type=checkbox] {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  background: var(--surface-soft);
-  border: 1.5px solid var(--line);
-  border-radius: 8px;
-  font-size: 12px;
-  color: var(--ink);
+  padding: 6px 10px;
+  background: var(--green-soft);
+  border: 1.5px solid var(--green);
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--green);
   cursor: pointer;
   transition: all 0.2s ease;
   width: fit-content;
-  margin-top: 12px;
+  margin-left: auto;
   font-weight: 500;
 }
 
 .nav-modal-trigger:hover {
-  background: var(--surface);
-  border-color: var(--green);
-  color: var(--green);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  background: var(--green);
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
 }
 
 .nav-modal-trigger:active {
   transform: translateY(0);
-  box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
 }
 
 .nav-modal-trigger span {
@@ -3107,17 +3664,38 @@ input[type=checkbox] {
 }
 
 .nav-modal-trigger kbd {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  padding: 3px 6px;
+  background: rgba(255,255,255,0.2);
+  border: 1px solid rgba(255,255,255,0.3);
+  padding: 2px 5px;
   border-radius: 3px;
-  font-family: monospace;
-  font-size: 10px;
-  color: var(--muted);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 9px;
+  color: currentColor;
   font-weight: 600;
 }
 
+/* Responsive header navigation */
+@media (max-width: 1200px) {
+  .header-nav-grid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+}
+
 @media (max-width: 768px) {
+  .header-nav-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .nav-section-toggle {
+    font-size: 11px;
+    padding: 9px 11px;
+  }
+
+  .quick-nav-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
   .nav-modal {
     width: calc(100vw - 20px);
     max-height: 80vh;
