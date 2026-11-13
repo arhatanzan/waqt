@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { emptyLibrary, librarySchema, type Library } from "@/lib/models";
+import { readStorage, writeStorage, StorageError } from "@/lib/storage";
 
 const STORAGE_KEY = "waqt.library.v1";
 type LibraryContext = {
@@ -22,13 +23,16 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     function load() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        const value = saved ? librarySchema.parse(JSON.parse(saved)) : emptyLibrary;
+        const value = readStorage(STORAGE_KEY, librarySchema, emptyLibrary);
         current.current = value;
         setLibrary(value);
         setError("");
-      } catch {
-        setError("Your saved library could not be read. Existing data has not been overwritten. Import a valid backup or free up browser storage.");
+      } catch (err) {
+        if (err instanceof StorageError) {
+          setError("Your saved library could not be read. Existing data has not been overwritten. Import a valid backup or free up browser storage.");
+        } else {
+          setError("An unexpected error occurred while loading your library.");
+        }
       }
       setReady(true);
     }
@@ -39,17 +43,22 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const commit = useCallback((update: (value: Library) => Library) => {
     try {
-      // Re-read before each change so other tabs' most recent writes are preserved.
       const saved = localStorage.getItem(STORAGE_KEY);
-      const latest = saved ? librarySchema.parse(JSON.parse(saved)) : current.current;
+      const latest = saved
+        ? librarySchema.parse(JSON.parse(saved))
+        : current.current;
       const value = librarySchema.parse(update(latest));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+      writeStorage(STORAGE_KEY, value);
       current.current = value;
       setLibrary(value);
       setError("");
       return true;
-    } catch {
-      setError("Changes were not saved. Browser storage may be full, disabled, or contain invalid data. Export your library before clearing any data.");
+    } catch (err) {
+      if (err instanceof StorageError) {
+        setError("Changes were not saved. Browser storage may be full, disabled, or contain invalid data. Export your library before clearing any data.");
+      } else {
+        setError("An unexpected error occurred while saving your library.");
+      }
       return false;
     }
   }, []);
@@ -65,13 +74,17 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const importLibrary = (text: string) => {
     try {
       const imported = librarySchema.parse(JSON.parse(text));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(imported));
+      writeStorage(STORAGE_KEY, imported);
       current.current = imported;
       setLibrary(imported);
       setError("");
       return true;
-    } catch {
-      setError("Import failed. Choose a valid Waqt library backup; no data was changed.");
+    } catch (err) {
+      if (err instanceof StorageError) {
+        setError("Import failed. Browser storage may be full, disabled, or contain invalid data.");
+      } else {
+        setError("Import failed. Choose a valid Waqt library backup; no data was changed.");
+      }
       return false;
     }
   };

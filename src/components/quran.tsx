@@ -1,11 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Bookmark, ChevronLeft, ChevronRight, FilePenLine, Headphones, Pause, Play, Repeat, Search, SkipForward, X, ChevronDown, Settings } from "lucide-react";
+import { BookOpen, Bookmark, ChevronLeft, ChevronRight, FilePenLine, Headphones, Pause, Play, Repeat, Search, SkipForward, X } from "lucide-react";
 import { getAyahAudio, getReading, getSurahs, getTafsir } from "@/lib/api";
 import type { Surah, Verse } from "@/lib/models";
 import { useLibrary } from "./library-provider";
 import NoteEditor from "./notes";
+import { useQuranNavigation } from "./quran-navigation";
+
+const learningTools = [
+  { id: "listen", label: "Listen" },
+  { id: "study", label: "Reflect" },
+  { id: "bookmark", label: "Saved" },
+] as const;
+type LearningTool = typeof learningTools[number]["id"];
 
 export default function Quran({ initialAyah }: { initialAyah?: string }) {
   const [surahs, setSurahs] = useState<Surah[]>([]);
@@ -29,20 +37,14 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
   const [audioLoading, setAudioLoading] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [audioSpeed, setAudioSpeed] = useState(1);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [pane2Collapsed, setPane2Collapsed] = useState(false);
-  const [pane3Collapsed, setPane3Collapsed] = useState(false);
-  const [headerMainNavCollapsed, setHeaderMainNavCollapsed] = useState(false);
-  const [headerQuranNavCollapsed, setHeaderQuranNavCollapsed] = useState(false);
-  const [headerSettingsCollapsed, setHeaderSettingsCollapsed] = useState(false);
-  const [showNavigationModal, setShowNavigationModal] = useState(false);
-  const [navigationTab, setNavigationTab] = useState<"surah" | "verse" | "juz" | "page" | "listen" | "reflect" | "study" | "bookmark">("surah");
-  const [verseInput, setVerseInput] = useState("");
-  const [scriptSelection, setScriptSelection] = useState<"english" | "urdu" | "arabic">("english");
+  const { browseOpen, setBrowseOpen, toolsOpen, setToolsOpen, panel } = useQuranNavigation();
+  const [browseMode, setBrowseMode] = useState<"surah" | "juz" | "verse">("surah");
+  const [tool, setTool] = useState<LearningTool>("listen");
+  const [referenceInput, setReferenceInput] = useState("");
+  const [referenceError, setReferenceError] = useState("");
+  const [targetAyah, setTargetAyah] = useState<string | undefined>(initialAyah);
   const [fontSize, setFontSize] = useState(16);
   const [layoutMode, setLayoutMode] = useState<"arabic-only" | "with-translation">("with-translation");
-  const [selectedReciter, setSelectedReciter] = useState("https://cdn.alquran.cloud/media/audio/mishari-alafasy/");
-  const [showSettings, setShowSettings] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
   const playbackRequest = useRef(0);
   const { library, toggleAyat, ready } = useLibrary();
@@ -63,23 +65,16 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
     setActive(null); setPlaying(false); setAudioLoading(false); setVerses([]); setLoading(true); setError(""); setTafsir(undefined);
     getReading(kind, number, controller.signal).then(({ verses }) => {
       setVerses(verses);
-      if (initialAyah) setTimeout(() => document.getElementById(`ayah-${initialAyah}`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 100);
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) setError(error instanceof Error ? error.message : "Could not load this reading.");
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => { controller.abort(); playbackRequest.current++; audio.current?.pause(); };
-  }, [kind, number, retry, initialAyah]);
+  }, [kind, number, retry]);
   useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
-        e.preventDefault();
-        setShowNavigationModal(!showNavigationModal);
-        setVerseInput("");
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [showNavigationModal]);
+    if (loading || !targetAyah || !verses.some((verse) => verse.verse_key === targetAyah)) return;
+    document.getElementById(`ayah-${targetAyah}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    setTargetAyah(undefined);
+  }, [verses, loading, targetAyah]);
   async function play(index: number) {
     const verse = verses[index];
     if (!verse || !audio.current) return;
@@ -95,6 +90,7 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
       if (request !== playbackRequest.current) return;
       if (!url) throw new Error("No audio was returned for this ayah.");
       audio.current.src = url;
+      audio.current.playbackRate = audioSpeed;
       await audio.current.play();
     } catch (error) {
       if (request === playbackRequest.current) {
@@ -117,81 +113,78 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
     } catch (error) { setError(error instanceof Error ? error.message : "Tafsir could not be loaded."); }
     finally { setTafsirLoading(undefined); }
   }
+  function navigateToVerse(reference: string) {
+    const match = /^(\d{1,3}):(\d{1,3})$/.exec(reference.trim());
+    const surah = match && surahs.find((item) => item.number === Number(match[1]));
+    if (!match || !surah || Number(match[2]) < 1 || Number(match[2]) > surah.verses_count) {
+      setReferenceError("Enter a valid Surah:Verse reference, for example 2:255.");
+      return;
+    }
+    setReferenceError("");
+    setKind("surah");
+    setNumber(surah.number);
+    setTargetAyah(`${surah.number}:${Number(match[2])}`);
+    if (window.matchMedia("(max-width: 1200px)").matches) {
+      setBrowseOpen(false);
+      setToolsOpen(false);
+    }
+  }
   const currentSurah = surahs.find((surah) => surah.number === number);
-  const options = kind === "surah" ? surahs.filter((surah) => `${surah.number} ${surah.name_english} ${surah.name_translation} ${surah.name_arabic}`.toLowerCase().includes(query.toLowerCase())) :
+  const options = browseMode === "surah" ? surahs.filter((surah) => `${surah.number} ${surah.name_english} ${surah.name_translation} ${surah.name_arabic}`.toLowerCase().includes(query.toLowerCase())) :
     Array.from({ length: 30 }, (_, index) => index + 1).filter((value) => `juz ${value}`.includes(query.toLowerCase()));
   return <>
     {/* Compact Header with Breadcrumbs */}
-    <div className="page-heading">
+    <div className="page-heading quran-heading">
       <div>
         <span className="eyebrow">{kind === "surah" ? `${currentSurah?.revelation_place || "QURAN"}` : "A DAILY PORTION"}</span>
         <h1>{kind === "juz" ? `Juz ${number}` : currentSurah?.name_english || `Surah ${number}`}</h1>
       </div>
-      <button className="nav-modal-trigger" onClick={() => setShowNavigationModal(true)} title="Open navigation (Ctrl+K)">
-        <kbd>⌘K</kbd>
-      </button>
     </div>
 
     {/* Three-Pane Vertical Navigation Layout */}
-    <div className="quran-layout">
-      {/* Pane 1: Primary App Navigation (slim vertical bar) */}
-      <nav className="quran-pane-primary">
-        <div className="quran-pane-primary-toggle">
-          <button
-            className={kind === "surah" ? "active" : ""}
-            onClick={() => { setKind("surah"); setNumber(1); setQuery(""); }}
-            title="Read by Surah"
-            aria-label="Read by Surah"
-          >
-            <BookOpen size={20} />
-          </button>
-          <button
-            className={kind === "juz" ? "active" : ""}
-            onClick={() => { setKind("juz"); setNumber(1); setQuery(""); }}
-            title="Read by Juz"
-            aria-label="Read by Juz"
-          >
-            <Bookmark size={20} />
-          </button>
-          <button
-            className={pane2Collapsed ? "" : "active"}
-            onClick={() => setPane2Collapsed(!pane2Collapsed)}
-            title={pane2Collapsed ? "Expand navigation" : "Collapse navigation"}
-            aria-label={pane2Collapsed ? "Expand navigation" : "Collapse navigation"}
-          >
-            <ChevronLeft size={20} />
-          </button>
-        </div>
-      </nav>
+    <div className={`quran-layout${browseOpen ? "" : " index-collapsed"}${toolsOpen ? "" : " settings-collapsed"}`}>
 
       {/* Pane 2: Content Index (collapsible) */}
-      <aside className={`quran-index panel ${pane2Collapsed ? "collapsed" : ""}`}>
+      <aside id="quran-index" className="quran-index" hidden={!browseOpen} aria-label="Browse Quran">
+        <div className="between"><strong>Browse</strong><button className="icon-button" aria-label="Close browse" onClick={() => setBrowseOpen(false)}><X size={18} /></button></div>
         <div className="segmented">
-          <button className={kind === "surah" ? "selected" : ""} onClick={() => { setKind("surah"); setNumber(1); setQuery(""); }}>Surah</button>
-          <button className={kind === "juz" ? "selected" : ""} onClick={() => { setKind("juz"); setNumber(1); setQuery(""); }}>Juz</button>
+          {(["surah", "juz", "verse"] as const).map((mode) => <button key={mode} className={browseMode === mode ? "selected" : ""} aria-pressed={browseMode === mode} onClick={() => { setBrowseMode(mode); setQuery(""); setReferenceError(""); }}>{mode === "surah" ? "Surah" : mode === "juz" ? "Juz" : "Verse"}</button>)}
         </div>
+        {indexError && <p className="notice" role="alert">{indexError} <button onClick={() => setRetry(retry + 1)}>Retry</button></p>}
+        {browseMode === "verse" ? <form className="settings-content" onSubmit={(event) => { event.preventDefault(); navigateToVerse(referenceInput); }}>
+          <label htmlFor="verse-reference">Go to verse</label>
+          <input id="verse-reference" className="search-field" placeholder="Surah:Verse (e.g. 2:255)" value={referenceInput} onChange={(event) => setReferenceInput(event.target.value)} />
+          <button className="button secondary" disabled={!surahs.length}>Go to verse</button>
+          {referenceError && <p className="notice" role="alert">{referenceError}</p>}
+        </form> : <>
         <div className="search-field">
           <Search size={16} />
-          <input placeholder={`Search ${kind}s…`} aria-label={`Search ${kind} index`} value={query} onChange={(event) => setQuery(event.target.value)} />
+          <input placeholder={`Search ${browseMode}s…`} aria-label={`Search ${browseMode} index`} value={query} onChange={(event) => setQuery(event.target.value)} />
         </div>
         <div className="index-list">
-          {indexError && <p className="notice" role="alert">{indexError} <button onClick={() => setRetry(retry + 1)}>Retry</button></p>}
-          {!indexError && kind === "surah" && !surahs.length && <p className="muted">Loading surah index…</p>}
+          {!indexError && browseMode === "surah" && !surahs.length && <p className="muted">Loading surah index…</p>}
           {options.map((option) => {
             const value = typeof option === "number" ? option : option.number;
-            return <div key={value}>
-              <div className={`index-row ${value === number ? "selected" : ""}`} onClick={() => setNumber(value)} role="button" tabIndex={0} aria-current={value === number ? "true" : undefined}>
+            return <button key={value} className={`index-row ${browseMode === kind && value === number ? "selected" : ""}`} onClick={() => { setKind(browseMode); setNumber(value); if (window.matchMedia("(max-width: 1200px)").matches) setBrowseOpen(false); }} aria-current={browseMode === kind && value === number ? "true" : undefined}>
                 <span className="surah-number">{value}</span><span><strong>{typeof option === "number" ? `Juz ${value}` : option.name_english}</strong><small>{typeof option === "number" ? "Daily reading" : `${option.name_translation} · ${option.verses_count} ayats`}</small></span>
                 {typeof option !== "number" && <span className="arabic" lang="ar">{option.name_arabic}</span>}
-              </div>
-            </div>;
+            </button>;
           })}
-          {!options.length && (surahs.length > 0 || kind === "juz") && <p className="empty small">No matches found.</p>}
+          {!options.length && (surahs.length > 0 || browseMode === "juz") && <p className="empty small">No matches found.</p>}
         </div>
+        </>}
       </aside>
 
       {/* Pane 3: Contextual Tools & Settings (collapsible) */}
-      <aside className={`quran-settings-pane ${pane3Collapsed ? "collapsed" : ""}`}>
+      <aside id="quran-settings" className="quran-settings-pane" hidden={!toolsOpen} aria-label={panel === "learn" ? "Learning tools" : "Reading settings"}>
+        <div className="between">
+          <strong>{panel === "learn" ? "Learn" : "Settings"}</strong>
+          <button className="icon-button" aria-label="Close reading tools" onClick={() => setToolsOpen(false)}><X size={18} /></button>
+        </div>
+        {panel === "learn" && <div className="learning-navigation" role="group" aria-label="Learning activities">
+          {learningTools.map(({ id, label }) => <button key={id} className={tool === id ? "selected" : ""} aria-pressed={tool === id} onClick={() => { setTool(id); setReferenceError(""); }}>{label}</button>)}
+        </div>}
+        {panel === "settings" && <>
         <div className="settings-section-title">Display</div>
         <div className="settings-content">
           <div className="settings-row">
@@ -218,14 +211,40 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
           </select>
         </div>
 
-        <button
-          className="quran-settings-toggle"
-          onClick={() => setPane3Collapsed(!pane3Collapsed)}
-          title={pane3Collapsed ? "Expand settings" : "Collapse settings"}
-          aria-label={pane3Collapsed ? "Expand settings" : "Collapse settings"}
-        >
-          <ChevronLeft size={18} />
-        </button>
+        <div className="settings-content">
+          <label htmlFor="reading-font-size">Font size: {fontSize}px</label>
+          <input id="reading-font-size" type="range" min="12" max="28" value={fontSize} onChange={(event) => setFontSize(Number(event.target.value))} />
+          <label htmlFor="reading-layout">Layout</label>
+          <select id="reading-layout" value={layoutMode} onChange={(event) => setLayoutMode(event.target.value === "arabic-only" ? "arabic-only" : "with-translation")}>
+            <option value="with-translation">With translation</option>
+            <option value="arabic-only">Arabic only</option>
+          </select>
+        </div>
+        </>}
+        {(panel === "settings" || tool === "listen") && <div className="settings-content">
+          <div className="settings-section-title">Audio</div>
+          <p className="info-text">Reciter: Mishary Rashid Alafasy. Other reciters are not currently supported in this app.</p>
+          <label htmlFor="tool-playback-speed">Playback speed</label>
+          <select id="tool-playback-speed" value={audioSpeed} onChange={(event) => { const speed = Number(event.target.value); setAudioSpeed(speed); if (audio.current) audio.current.playbackRate = speed; }}>
+            {[0.75, 1, 1.25, 1.5].map((speed) => <option key={speed} value={speed}>{speed}x</option>)}
+          </select>
+          {panel === "learn" && <button className="button secondary" disabled={!verses.length || audioLoading} onClick={() => void togglePlayback()}>{playing ? <Pause size={16} /> : <Play size={16} />}{playing ? "Pause" : "Play recitation"}</button>}
+          <label><input type="checkbox" checked={repeat} onChange={(event) => setRepeat(event.target.checked)} /> Repeat current ayah</label>
+        </div>}
+        {panel === "learn" && tool === "study" && <div className="settings-content">
+          <p className="info-text">Study a verse&apos;s translation, read its tafsir, or write a reflection. Display and language preferences are in Settings.</p>
+          {loading && <p role="status">Loading verses...</p>}
+          {verses.map((verse) => <div key={verse.verse_key} className="reflection-row">
+            <strong>{verse.verse_key}</strong>
+            <p className="study-translation" lang={translation === "urdu" ? "ur" : undefined} dir={translation === "urdu" ? "rtl" : undefined}>{verse.translations[translation] || "This translation is unavailable for this ayah."}</p>
+            <button className="text-button" disabled={!!tafsirLoading} onClick={() => { setTargetAyah(verse.verse_key); void openTafsir(verse.verse_key); }}>{tafsirLoading === verse.verse_key ? "Loading..." : "Read tafsir"}</button>
+            <button className="text-button" disabled={!ready} onClick={() => setNote(verse.verse_key)}>{library.notes[verse.verse_key] ? "Edit note" : "Write note"}</button>
+          </div>)}
+        </div>}
+        {panel === "learn" && tool === "bookmark" && <div className="settings-content">
+          {!ready ? <p role="status">Loading saved verses...</p> : !library.ayats.length ? <p className="info-text">No saved verses yet. Bookmark a verse in the reader to add it here.</p> : library.ayats.map((key) => <button className="index-row" key={key} onClick={() => navigateToVerse(key)}><Bookmark size={16} />{key}</button>)}
+          {referenceError && <p className="notice" role="alert">{referenceError}</p>}
+        </div>}
       </aside>
 
       {/* Main Reading Area */}
@@ -248,9 +267,9 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
               <button className="icon-button" aria-label={`Play ayah ${verse.verse_key}`} onClick={() => { if (active === index && playing) audio.current?.pause(); else void play(index); }}>{active === index && playing ? <Pause size={17} /> : <Play size={17} />}</button>
               <button className={`icon-button ${library.ayats.includes(verse.verse_key) ? "is-saved" : ""}`} disabled={!ready} aria-pressed={library.ayats.includes(verse.verse_key)} aria-label={`Bookmark ayah ${verse.verse_key}`} onClick={() => toggleAyat(verse.verse_key)}><Bookmark size={17} fill={library.ayats.includes(verse.verse_key) ? "currentColor" : "none"} /></button>
             </div></div>
-            <p className="arabic ayah-text" dir="rtl" lang={urduScript ? "ur" : "ar"}>{verse.arabic}</p>
-            {showTransliteration && <p className="transliteration">{verse.transliteration}</p>}
-            {showTranslation && <p className="translation" lang={translation === "urdu" ? "ur" : undefined} dir={translation === "urdu" ? "rtl" : undefined}>{verse.translations[translation] || "This translation is unavailable for this ayah."}</p>}
+            <p className="arabic ayah-text" style={{ fontSize: `${fontSize * 2}px` }} dir="rtl" lang={urduScript ? "ur" : "ar"}>{verse.arabic}</p>
+            {layoutMode !== "arabic-only" && showTransliteration && <p className="transliteration" style={{ fontSize: `${fontSize * 0.75}px` }}>{verse.transliteration}</p>}
+            {layoutMode !== "arabic-only" && showTranslation && <p className="translation" style={{ fontSize: `${fontSize * 0.875}px` }} lang={translation === "urdu" ? "ur" : undefined} dir={translation === "urdu" ? "rtl" : undefined}>{verse.translations[translation] || "This translation is unavailable for this ayah."}</p>}
             <div className="ayah-footer"><button className="text-button" disabled={!ready} onClick={() => setNote(verse.verse_key)}><FilePenLine size={15} />{library.notes[verse.verse_key] ? "Edit note" : "Write note"}</button><button className="text-button muted" disabled={!!tafsirLoading} onClick={() => void openTafsir(verse.verse_key)}>{tafsirLoading === verse.verse_key ? "Loading…" : "Read tafsir"} <ChevronRight size={14} /></button></div>
             {tafsir?.key === verse.verse_key && <div className="tafsir"><div className="between"><strong>{tafsir.name}</strong><button className="icon-button" aria-label="Close tafsir" onClick={() => setTafsir(undefined)}><X size={16} /></button></div><p>{tafsir.text}</p></div>}
           </article>)}
@@ -290,235 +309,5 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
 
     {note && <NoteEditor key={note} verseKey={note} onClose={() => setNote(undefined)} />}
 
-    {showNavigationModal && (
-      <div className="nav-modal-overlay" onClick={() => setShowNavigationModal(false)}>
-        <div className="nav-modal" onClick={(e) => e.stopPropagation()}>
-          <div className="nav-modal-header">
-            <div className="nav-tabs-container">
-              <div className="nav-tabs">
-                <button className={`nav-tab ${navigationTab === "surah" ? "active" : ""}`} onClick={() => { setNavigationTab("surah"); setVerseInput(""); }}>Surah</button>
-                <button className={`nav-tab ${navigationTab === "verse" ? "active" : ""}`} onClick={() => { setNavigationTab("verse"); setVerseInput(""); }}>Verse</button>
-                <button className={`nav-tab ${navigationTab === "juz" ? "active" : ""}`} onClick={() => { setNavigationTab("juz"); setVerseInput(""); }}>Juz</button>
-                <button className={`nav-tab ${navigationTab === "listen" ? "active" : ""}`} onClick={() => { setNavigationTab("listen"); setVerseInput(""); }}>Listen</button>
-                <button className={`nav-tab ${navigationTab === "reflect" ? "active" : ""}`} onClick={() => { setNavigationTab("reflect"); setVerseInput(""); }}>Reflect</button>
-                <button className={`nav-tab ${navigationTab === "study" ? "active" : ""}`} onClick={() => { setNavigationTab("study"); setVerseInput(""); }}>Study</button>
-                <button className={`nav-tab ${navigationTab === "bookmark" ? "active" : ""}`} onClick={() => { setNavigationTab("bookmark"); setVerseInput(""); }}>Saved</button>
-              </div>
-            </div>
-            <div className="nav-header-controls">
-              <button className="nav-settings-btn" onClick={() => setShowSettings(!showSettings)} title="Settings">⚙</button>
-              <button className="nav-close" onClick={() => setShowNavigationModal(false)}><X size={20} /></button>
-            </div>
-          </div>
-
-          {showSettings && (
-            <div className="nav-settings-panel">
-              <div className="settings-group">
-                <label>Script</label>
-                <div className="script-buttons">
-                  <button className={`script-btn ${scriptSelection === "english" ? "active" : ""}`} onClick={() => setScriptSelection("english")}>English</button>
-                  <button className={`script-btn ${scriptSelection === "urdu" ? "active" : ""}`} onClick={() => setScriptSelection("urdu")}>Urdu</button>
-                  <button className={`script-btn ${scriptSelection === "arabic" ? "active" : ""}`} onClick={() => setScriptSelection("arabic")}>Arabic</button>
-                </div>
-              </div>
-              
-              <div className="settings-group">
-                <label>Font Size: {fontSize}px</label>
-                <input type="range" min="12" max="28" value={fontSize} onChange={(e) => setFontSize(parseInt(e.target.value))} className="slider" />
-              </div>
-
-              <div className="settings-group">
-                <label>Layout</label>
-                <div className="layout-buttons">
-                  <button className={`layout-btn ${layoutMode === "arabic-only" ? "active" : ""}`} onClick={() => setLayoutMode("arabic-only")}>Arabic Only</button>
-                  <button className={`layout-btn ${layoutMode === "with-translation" ? "active" : ""}`} onClick={() => setLayoutMode("with-translation")}>With Translation</button>
-                </div>
-              </div>
-
-              <div className="settings-group">
-                <label>Playback Speed: {audioSpeed}x</label>
-                <div className="speed-buttons">
-                  {[0.75, 1, 1.25, 1.5].map(speed => (
-                    <button key={speed} className={`speed-btn ${audioSpeed === speed ? "active" : ""}`} onClick={() => { if (audio.current) audio.current.playbackRate = speed; setAudioSpeed(speed); }}>
-                      {speed}x
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="settings-group">
-                <label>Reciter</label>
-                <select value={selectedReciter} onChange={(e) => setSelectedReciter(e.target.value)} className="reciter-select">
-                  <option value="https://cdn.alquran.cloud/media/audio/mishari-alafasy/">Mishari Alafasy</option>
-                  <option value="https://cdn.alquran.cloud/media/audio/abdul_basit_mujawwad/">Abdul Basit (Mujawwad)</option>
-                  <option value="https://cdn.alquran.cloud/media/audio/abdul_basit_murattal/">Abdul Basit (Murattal)</option>
-                  <option value="https://cdn.alquran.cloud/media/audio/ahmed_al_ajmi/">Ahmed Al-Ajmi</option>
-                  <option value="https://cdn.alquran.cloud/media/audio/fares_abbad/">Fares Abbad</option>
-                </select>
-              </div>
-            </div>
-          )}
-
-          <div className="nav-tip">Tip: try navigating with <kbd>ctrl</kbd> <kbd>K</kbd></div>
-          
-          <div className="nav-search">
-            <Search size={16} />
-            <input 
-              type="text" 
-              placeholder={
-                navigationTab === "verse" ? "Surah:Verse (e.g., 2:286)" :
-                navigationTab === "surah" ? "Search Surah" :
-                navigationTab === "juz" ? "Search Juz" :
-                navigationTab === "listen" ? "Select reciter and navigate" :
-                navigationTab === "reflect" ? "Search tafsir/commentary" :
-                navigationTab === "study" ? "Search topics" :
-                navigationTab === "bookmark" ? "Search bookmarks" :
-                "Search..."
-              }
-              value={verseInput}
-              onChange={(e) => setVerseInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && navigationTab === "verse") {
-                  const parts = verseInput.split(":").map(p => p.trim());
-                  if (parts.length === 2) {
-                    const surahNum = parseInt(parts[0], 10);
-                    if (surahNum >= 1 && surahNum <= 114) {
-                      setKind("surah");
-                      setNumber(surahNum);
-                      setShowNavigationModal(false);
-                      setTimeout(() => {
-                        const ayahNum = parseInt(parts[1], 10);
-                        document.getElementById(`ayah-${surahNum}:${ayahNum}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-                      }, 50);
-                    }
-                  }
-                }
-              }}
-              autoFocus
-              aria-label={`Search ${navigationTab}`}
-            />
-          </div>
-
-          <div className="nav-list">
-            {navigationTab === "surah" && (
-              <>
-                {surahs.filter(s => s.name_english.toLowerCase().includes(verseInput.toLowerCase()) || s.name_arabic.includes(verseInput)).map(surah => (
-                  <button key={surah.number} className={`nav-item ${surah.number === number && kind === "surah" ? "active" : ""}`} onClick={() => {
-                    setKind("surah");
-                    setNumber(surah.number);
-                    setShowNavigationModal(false);
-                  }}>
-                    <span className="nav-number">{surah.number}</span>
-                    <span className="nav-name">{surah.name_english}</span>
-                    <span className="nav-translation">{surah.name_translation}</span>
-                  </button>
-                ))}
-              </>
-            )}
-            
-            {navigationTab === "verse" && (
-              <div className="nav-verse-helper">
-                <p>Enter verse reference</p>
-                <p className="muted">Format: Surah:Verse (e.g., 2:286)</p>
-              </div>
-            )}
-            
-            {navigationTab === "juz" && (
-              <>
-                {Array.from({ length: 30 }, (_, i) => i + 1).map(juz => (
-                  <button key={juz} className={`nav-item ${juz === number && kind === "juz" ? "active" : ""}`} onClick={() => {
-                    setKind("juz");
-                    setNumber(juz);
-                    setShowNavigationModal(false);
-                  }}>
-                    <span className="nav-number">{juz}</span>
-                    <span className="nav-name">Juz {juz}</span>
-                    <span className="nav-translation">Daily portion</span>
-                  </button>
-                ))}
-              </>
-            )}
-            
-            {navigationTab === "listen" && (
-              <div className="nav-section">
-                <div className="nav-section-header">
-                  <h3><Headphones size={16} /> Audio Navigation</h3>
-                </div>
-                <div className="listen-content">
-                  <div className="reciter-info">
-                    <p>Current Reciter: {selectedReciter.includes("mishari") ? "Mishari Alafasy" : "Selected Reciter"}</p>
-                  </div>
-                  <div className="audio-controls">
-                    <button className="nav-item" onClick={() => { if (active !== null) void play(active); setShowNavigationModal(false); }}>
-                      <Play size={16} /> Resume Playing
-                    </button>
-                    <button className="nav-item" onClick={() => { audio.current?.pause(); setShowNavigationModal(false); }}>
-                      <Pause size={16} /> Pause
-                    </button>
-                    <button className="nav-item" onClick={() => { setRepeat(!repeat); }}>
-                      <Repeat size={16} /> {repeat ? "Repeat: ON" : "Repeat: OFF"}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-            
-            {navigationTab === "reflect" && (
-              <div className="nav-section">
-                <div className="nav-section-header">
-                  <h3>📖 Tafsir & Reflection</h3>
-                </div>
-                <div className="reflect-content">
-                  <p className="info-text">View tafsir (scholarly interpretation) for any verse by clicking on it in the main reader.</p>
-                  <p className="info-text">Reflection tools help you meditate on the meanings and apply them to your life.</p>
-                </div>
-              </div>
-            )}
-            
-            {navigationTab === "study" && (
-              <div className="nav-section">
-                <div className="nav-section-header">
-                  <h3>🎓 Study Tools</h3>
-                </div>
-                <div className="study-content">
-                  <p className="info-text">Toggle transliteration to learn pronunciation</p>
-                  <p className="info-text">Read word-by-word translations for deeper understanding</p>
-                  <p className="info-text">Use different translation languages for comparison</p>
-                </div>
-              </div>
-            )}
-            
-            {navigationTab === "bookmark" && (
-              <div className="nav-section">
-                <div className="nav-section-header">
-                  <h3><Bookmark size={16} /> Saved Verses</h3>
-                </div>
-                <div className="bookmark-content">
-                  {library.ayats.length > 0 ? (
-                    <>
-                      {library.ayats.filter(ayat => ayat.toLowerCase().includes(verseInput.toLowerCase())).map(ayat => (
-                        <button key={ayat} className="nav-item" onClick={() => {
-                          const [surah, verse] = ayat.split(":").map(n => parseInt(n, 10));
-                          setKind("surah");
-                          setNumber(surah);
-                          setShowNavigationModal(false);
-                          setTimeout(() => {
-                            document.getElementById(`ayah-${ayat}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-                          }, 50);
-                        }}>
-                          <Bookmark size={14} fill="currentColor" /> {ayat}
-                        </button>
-                      ))}
-                    </>
-                  ) : (
-                    <p className="info-text">No saved verses yet. Click the bookmark icon on any verse to save it.</p>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    )}
   </>;
 }

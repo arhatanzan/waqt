@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BookOpen, Bookmark, Moon, Sun, Clock3, CalendarDays, Sparkles, Menu, X } from "lucide-react";
 import { LibraryProvider, useLibrary } from "./library-provider";
+import { QuranNavigationMenu, QuranNavigationProvider } from "./quran-navigation";
 
 const navigation = [
   { id: "prayer", label: "Prayer Times", icon: Clock3 },
@@ -44,15 +45,21 @@ function Content({ children }: { children: React.ReactNode }) {
     try { localStorage.setItem("waqt.sidebar", sidebarOpen ? "closed" : "open"); }
     catch { setThemeError("Sidebar preference cannot be saved in this browser."); }
   }
-  return <div className={`app-shell${sidebarOpen ? "" : " sidebar-collapsed"}`}>
+  return <div className={`app-shell${sidebarOpen ? "" : " sidebar-collapsed"}${tab === "quran" ? " quran-page" : ""}`}>
     <a className="skip-link" href="#main-content">Skip to content</a>
     <aside id="main-sidebar" className={`sidebar ${sidebarOpen ? "open" : "closed"}`}>
+      <button className="icon-button sidebar-toggle" onClick={toggleSidebar} aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={sidebarOpen} aria-controls="main-sidebar" title="Toggle sidebar">
+        {sidebarOpen ? <X size={19} /> : <Menu size={19} />}
+      </button>
       <Link className="brand" href="/prayer" aria-label="Waqt home"><span className="brand-mark"><Moon size={25} /></span><span>waqt<span className="brand-dot">.</span><small>MAKE TIME FOR WHAT MATTERS</small></span></Link>
       <div className="sidebar-label">YOUR DAILY COMPANION</div>
       <nav aria-label="Main navigation">{navigation.map(({ id, label, icon: Icon }) =>
-        <Link key={id} href={`/${id}`} className={`nav-item ${tab === id ? "active" : ""}`} aria-current={tab === id ? "page" : undefined} aria-label={label} title={label}>
+        <div key={id}>
+        <Link href={`/${id}`} className={`nav-item ${tab === id ? "active" : ""}`} aria-current={tab === id ? "page" : undefined} aria-label={label} title={label}>
           <Icon size={20} /><span>{label}</span>{id === "saved" && <span className="nav-count">{library.ayats.length}</span>}
-        </Link>)}</nav>
+        </Link>
+        {id === "quran" && tab === "quran" && <QuranNavigationMenu />}
+        </div>)}</nav>
       <div className="sidebar-bottom">
         <div className="sidebar-quote"><Sparkles size={20} /><p>A little closer.<br />Every single day.</p><span>Your space to pause, reflect,<br />and reconnect.</span></div>
         <Link className="timetable-link" href="/prayer#prayer-timetable"><CalendarDays size={15} /> Prayer timetable</Link>
@@ -63,9 +70,6 @@ function Content({ children }: { children: React.ReactNode }) {
       <header className="topbar"><span className="topbar-crumb">Your daily companion <span>/</span> <strong>{navigation.find((item) => item.id === tab)?.label}</strong></span>
         <span className="mobile-brand">waqt<span className="brand-dot">.</span></span>
         <div className="topbar-actions">
-          <button className="icon-button sidebar-toggle" onClick={toggleSidebar} aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={sidebarOpen} aria-controls="main-sidebar" title="Toggle sidebar">
-            {sidebarOpen ? <X size={19} /> : <Menu size={19} />}
-          </button>
           <span className="peace-greeting">Assalamu Alaikum <span>✦</span></span>
           <button className="icon-button theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${dark ? "light" : "dark"} mode`}>{dark ? <Sun size={19} /> : <Moon size={19} />}</button>
           <span className="profile-mark" aria-label="Personal space">W</span></div>
@@ -77,9 +81,11 @@ function Content({ children }: { children: React.ReactNode }) {
         </motion.div>
         <footer className="page-footer"><span>Find a moment of peace in your everyday.</span><span>WAQT <span className="brand-dot">✦</span> YOUR DAILY COMPANION</span></footer>
       </main>
-      <nav className="mobile-nav" aria-label="Mobile navigation">{navigation.map(({ id, label, icon: Icon }) =>
+      <nav className="mobile-nav" aria-label="Mobile navigation">
+        {tab === "quran" && <QuranNavigationMenu />}
+        {navigation.map(({ id, label, icon: Icon }) =>
         <Link href={`/${id}`} key={id} className={tab === id ? "active" : ""} aria-current={tab === id ? "page" : undefined}><Icon size={21} /><span>{label}</span></Link>)}</nav>
     </div>
   </div>;
 }
-export default function Hub({ children }: { children: React.ReactNode }) { return <MotionConfig reducedMotion="user"><LibraryProvider><Content>{children}</Content></LibraryProvider></MotionConfig>; }
+export default function Hub({ children }: { children: React.ReactNode }) { return <MotionConfig reducedMotion="user"><LibraryProvider><QuranNavigationProvider><Content>{children}</Content></QuranNavigationProvider></LibraryProvider></MotionConfig>; }
