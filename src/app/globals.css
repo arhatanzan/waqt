@@ -1814,8 +1814,8 @@ input[type=checkbox] {
 }
 
 .ayah-card {
-  padding: 20px;
-  margin: 0 0 16px 0;
+  padding: 12px 16px;
+  margin: 0 0 8px 0;
   scroll-margin-top: 120px;
 }
 
@@ -1840,7 +1840,7 @@ input[type=checkbox] {
 .ayah-text {
   font-size: 31px;
   line-height: 2.1;
-  margin: 20px 0 19px;
+  margin: 12px 0 10px;
   overflow-wrap: anywhere;
 }
 
@@ -1849,21 +1849,22 @@ input[type=checkbox] {
   font-style: italic;
   color: var(--green);
   line-height: 1.9;
-  margin-bottom: 11px;
+  margin-bottom: 6px;
 }
 
 .translation {
   font-size: 13px;
   color: var(--ink);
-  line-height: 1.9;
+  line-height: 1.8;
+  margin-bottom: 8px;
 }
 
 .ayah-footer {
   display: flex;
   justify-content: space-between;
   border-top: 1px solid var(--line);
-  margin-top: 19px;
-  padding-top: 11px;
+  margin-top: 10px;
+  padding-top: 8px;
 }
 
 .is-saved {

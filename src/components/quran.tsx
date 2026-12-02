@@ -133,13 +133,7 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
   const options = browseMode === "surah" ? surahs.filter((surah) => `${surah.number} ${surah.name_english} ${surah.name_translation} ${surah.name_arabic}`.toLowerCase().includes(query.toLowerCase())) :
     Array.from({ length: 30 }, (_, index) => index + 1).filter((value) => `juz ${value}`.includes(query.toLowerCase()));
   return <>
-    {/* Compact Header with Breadcrumbs */}
-    <div className="page-heading quran-heading">
-      <div>
-        <span className="eyebrow">{kind === "surah" ? `${currentSurah?.revelation_place || "QURAN"}` : "A DAILY PORTION"}</span>
-        <h1>{kind === "juz" ? `Juz ${number}` : currentSurah?.name_english || `Surah ${number}`}</h1>
-      </div>
-    </div>
+    {/* Compact Header with Breadcrumbs - consolidated into reader-heading below */}
 
     {/* Three-Pane Vertical Navigation Layout */}
     <div className={`quran-layout${browseOpen ? "" : " index-collapsed"}${toolsOpen ? "" : " settings-collapsed"}`}>
@@ -252,7 +246,7 @@ export default function Quran({ initialAyah }: { initialAyah?: string }) {
         <header className="reader-heading">
           <div className="heading-top">
             <div className="heading-title">
-              <span className="eyebrow">{kind === "surah" ? `${verses.length} AYATS` : "DAILY PORTION"}</span>
+              <span className="eyebrow">{kind === "surah" ? `${currentSurah?.revelation_place || "QURAN"} · ${verses.length} AYATS` : "DAILY PORTION"}</span>
               <h2>{kind === "juz" ? `Juz ${number}` : currentSurah?.name_english || `Surah ${number}`}</h2>
               {kind === "surah" && <span lang="ar" className="arabic reader-arabic">{currentSurah?.name_arabic}</span>}
             </div>
